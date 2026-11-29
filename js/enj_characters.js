@@ -336,18 +336,39 @@
 
   function parseJsonLoose(value) {
     if (!value) return null;
-    let source = String(value).trim();
-    try { return JSON.parse(source); }
-    catch (_error) {
+    const source = String(value).trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, "$1");
+    const candidates = [source];
+    if (source.startsWith('"') && source.endsWith('"')) candidates.push(source.slice(1, -1).replace(/""/g, '"'));
+    const read = text => {
+      try { return JSON.parse(text); }
+      catch (_error) {
+        // Some pasted URLs escape the colon (https\://). Consume valid JSON
+        // escapes first so literal backslashes and palette commands stay intact.
+        return JSON.parse(text.replace(/\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4})|\\:/g, escape => escape === "\\:" ? ":" : escape));
+      }
+    };
+    for (const candidate of candidates) {
       try {
-        if (source.startsWith('"') && source.endsWith('"')) source = source.slice(1, -1);
-        return JSON.parse(source.replace(/""/g, '"'));
-      } catch (_nestedError) { return null; }
+        const parsed = read(candidate);
+        return typeof parsed === "string" && /^[\s]*[\[{]/.test(parsed) ? read(parsed) : parsed;
+      } catch (_error) { /* Try the spreadsheet-quoted representation next. */ }
     }
+    return null;
   }
   const normalizeMergeName = (value) => String(value || "").trim().toLowerCase().replace(/[“”"'()（）]/g, "").replace(/[\s　・･]/g, "");
   const cleanMergeInput = (value) => String(value || "").trim().replace(/^[①-⑳]\s*/, "").replace(/^\d+[.)．、:：]\s*/, "").trim();
   const addMergeTarget = (targets, value) => { const text = String(value || "").trim(); if (text && !targets.includes(text)) targets.push(text); };
+  function readMergeInput(input) {
+    const raw = cleanMergeInput(input), parsed = parseJsonLoose(raw);
+    if (parsed && typeof parsed === "object") {
+      if (Array.isArray(parsed) || !parsed.data || typeof parsed.data !== "object" || Array.isArray(parsed.data) || (parsed.kind && parsed.kind !== "character")) {
+        return { error: "ココフォリアのキャラクターJSON（kind: character、data付き）を貼り付けてください。" };
+      }
+      return { raw, parsed };
+    }
+    if (/^(?:[\[{]|```|"\s*[\[{])/.test(raw)) return { error: "JSONを読み取れませんでした。コマのJSON全体を貼り付けてください。" };
+    return { raw: typeof parsed === "string" ? parsed : raw, parsed: null };
+  }
   function mergeScore(variant, character, targets) {
     const name = normalizeMergeName(variant.name), registrationName = normalizeMergeName(character.registrationName);
     let score = 0;
@@ -362,9 +383,9 @@
     return score;
   }
   function mergeCharacterJson(input, selectedVariant = null) {
-    const raw = cleanMergeInput(input), parsed = parseJsonLoose(raw), commonColor = "#5FE5EA";
+    const { raw, parsed, error } = readMergeInput(input), commonColor = "#5FE5EA";
+    if (error) return { error };
     const base = parsed?.data ? JSON.parse(JSON.stringify(parsed)) : { kind: "character", data: { name: raw, faces: [], status: [], hideStatus: true, color: commonColor } };
-    if (!base.data.color) base.data.color = commonColor;
     const targets = [];
     addMergeTarget(targets, base.data.name);
     if (base.data.memo) addMergeTarget(targets, String(base.data.memo).split(/\r?\n/)[0]);
@@ -376,14 +397,25 @@
         if (score > bestScore) { best = { character, variant }; bestScore = score; }
       }));
     }
-    if (!best) return { error: "いねえ？" };
+    if (!best) return { error: "名前に一致するキャラクターが見つかりません。名鑑から選択してください。" };
     const differences = parseJsonLoose(best.variant.differenceJson);
-    if (!best.variant.differenceJson) return { error: "差分がねえ" };
-    if (!differences?.data) return { error: `「${best.variant.name || best.character.registrationName}」の差分データが壊れてるっぽいけど？` };
-    base.data.name = best.character.registrationName || best.variant.name;
-    if (differences.data.iconUrl) base.data.iconUrl = differences.data.iconUrl;
-    if (differences.data.faces) base.data.faces = differences.data.faces;
-    if (differences.commands) base.commands = differences.commands;
+    if (best.variant.differenceJson && (!differences?.data || (differences.data.faces && !Array.isArray(differences.data.faces)))) {
+      return { error: `「${best.variant.name || best.character.registrationName}」の差分JSONを読み取れませんでした。` };
+    }
+    const faces = (differences?.data?.faces || []).filter(face => face && typeof face === "object" && face.iconUrl);
+    const portrait = differences?.data?.iconUrl || displayableImageUrl(best.variant.fullBodyUrl || best.variant.imageUrl || best.variant.iconUrl || best.variant.faceUrl) || faces[0]?.iconUrl;
+    if (!portrait && !faces.length) return { error: "このキャラクターには立ち絵・表情差分が登録されていません。" };
+    if (!parsed) base.data.name = best.character.registrationName || best.variant.name;
+    if (portrait) base.data.iconUrl = portrait;
+    if (faces.length) {
+      const existing = Array.isArray(base.data.faces) ? base.data.faces : [];
+      const seen = new Set(existing.map(face => JSON.stringify([face?.iconUrl, face?.label])));
+      base.data.faces = [...existing];
+      for (const face of faces) {
+        const key = JSON.stringify([face.iconUrl, face.label]);
+        if (!seen.has(key)) { seen.add(key); base.data.faces.push(face); }
+      }
+    }
     return { value: JSON.stringify(base, null, 2), name: best.variant.name || best.character.registrationName };
   }
 
@@ -579,8 +611,15 @@
   const bodyImageCandidatesOf = (variant) => [variant.fullBodyUrl, variant.imageUrl, variant.faceUrl, variant.faces?.[0]?.iconUrl]
     // Array#map の index を画像サイズとして渡さないよう、必ず明示的に指定する。
     .map((url) => displayableImageUrl(url, 1200)).filter(Boolean);
-  const cardBodyImageCandidatesOf = (variant) => [variant.fullBodyUrl, variant.imageUrl, variant.faceUrl, variant.faces?.[0]?.iconUrl]
-    .map((url) => displayableImageUrl(url, 720)).filter(Boolean);
+  const cardBodyImageSizeOf = variant => Math.min(720, Math.max(320,
+    Math.ceil(128 * Math.max(1, Number(globalThis.devicePixelRatio) || 1) * portraitScaleOf(variant) / 64) * 64));
+  const cardBodyImageCandidatesOf = variant => {
+    const size = cardBodyImageSizeOf(variant);
+    // The list window is 128px wide. Keep enough pixels for display density/zoom;
+    // detail views continue to request their separate 1200px image.
+    return [variant.fullBodyUrl, variant.imageUrl, variant.faceUrl, variant.faces?.[0]?.iconUrl]
+      .map(url => displayableImageUrl(url, size)).filter(Boolean);
+  };
   const cardIconCandidatesOf = (variant) => [variant.iconUrl, variant.imageUrl, variant.faceUrl]
     .map((url) => displayableImageUrl(url, 240)).filter(Boolean);
   const cardIconOf = (character, variant) => cardIconCandidatesOf(variant)[0] || cardIconCandidatesOf(representativeOf(character))[0] || "";
@@ -1247,6 +1286,7 @@ function quoteSpotlightHtml(value) {
   }
 
   const CARD_BATCH_SIZE = 36;
+  const INITIAL_ICON_COUNT = 4;
   let pendingCardItems = [];
   let renderedCardCount = 0;
   const cardLoadObserver = "IntersectionObserver" in window
@@ -1256,10 +1296,52 @@ function quoteSpotlightHtml(value) {
     : null;
   cardLoadObserver?.observe(cardLoadSentinel);
 
+  // Observe the fixed-size card, not an unloaded image whose height may be zero.
+  // Native lazy loading can otherwise request portraits several screens ahead.
+  const catalogImageObserver = "IntersectionObserver" in window
+    ? new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) {
+        catalogImageObserver.unobserve(entry.target);
+        loadCatalogCardImages(entry.target);
+      }
+    }, { rootMargin: "240px 0px" })
+    : null;
+
+  function markCatalogImageReady(image) {
+    if (!image.naturalWidth) return;
+    image.classList.add("is-ready");
+    image.closest(".character-card__visual")?.classList.add("is-image-ready");
+    if (!image.matches(".character-card__portrait-window img")) return;
+    if (image.naturalWidth / image.naturalHeight >= 0.72) image.dataset.listPortraitFraming = "bust";
+    const card = image.closest("[data-character-id]");
+    const character = state.characters.find(item => item.id === card?.dataset.characterId);
+    const variant = character?.variants[Number(card?.dataset.cardVariantIndex)];
+    if (variant) image.style.setProperty("--card-portrait-list-scale", listPortraitScaleFor(image, portraitScaleOf(variant)).toFixed(3));
+  }
+
+  function loadCatalogCardImages(card) {
+    for (const image of card.querySelectorAll("img[data-deferred-src]")) {
+      const source = image.dataset.deferredSrc;
+      delete image.dataset.deferredSrc;
+      image.src = source;
+      // A cached image may already be ready when the card is inserted.
+      if (image.complete) markCatalogImageReady(image);
+    }
+  }
+
+  function prepareCatalogCardImages(card) {
+    for (const image of card.querySelectorAll("img[src]")) if (image.complete) markCatalogImageReady(image);
+    if (!card.querySelector("img[data-deferred-src]")) return;
+    if (catalogImageObserver) catalogImageObserver.observe(card);
+    else loadCatalogCardImages(card);
+  }
+
   function appendCardBatch() {
     if (renderedCardCount >= pendingCardItems.length) return;
     const nextCount = Math.min(renderedCardCount + (cardLoadObserver ? CARD_BATCH_SIZE : pendingCardItems.length), pendingCardItems.length);
-    grid.insertAdjacentHTML("beforeend", pendingCardItems.slice(renderedCardCount, nextCount).map(renderCardHtml).join(""));
+    grid.insertAdjacentHTML("beforeend", pendingCardItems.slice(renderedCardCount, nextCount)
+      .map((item, index) => renderCardHtml(item, renderedCardCount + index)).join(""));
+    Array.from(grid.children).slice(renderedCardCount).forEach(prepareCatalogCardImages);
     renderedCardCount = nextCount;
     cardLoadSentinel.hidden = renderedCardCount >= pendingCardItems.length;
   }
@@ -1273,6 +1355,7 @@ function quoteSpotlightHtml(value) {
     grid.dataset.view = state.view;
     pendingCardItems = items;
     renderedCardCount = 0;
+    catalogImageObserver?.disconnect();
     grid.innerHTML = "";
     if (!items.length) {
       cardLoadSentinel.hidden = true;
@@ -1284,7 +1367,7 @@ function quoteSpotlightHtml(value) {
     renderStatistics(items);
   }
 
-  function renderCardHtml({ character, variantIndex, variant, grouped }) {
+  function renderCardHtml({ character, variantIndex, variant, grouped }, cardIndex = Infinity) {
       const imageCandidates = catalogImageCandidatesOf(character, variant), image = imageCandidates[0] || "";
       const displayName = variant.name || character.registrationName;
       const cardIcon = cardIconOf(character, variant);
@@ -1292,7 +1375,10 @@ function quoteSpotlightHtml(value) {
       // 左右が同じ元ファイルなら同一URLを使う。画像は二重に描画しても、通信は一回に寄せられる。
       const sharedPortraitSource = sameImageSource(cardIcon || image, bodyImage);
       const visualImage = sharedPortraitSource ? bodyImage : image;
-      const visualCandidates = sharedPortraitSource ? [bodyImage] : imageCandidates;
+      const visualCandidates = [...new Set([visualImage, ...imageCandidates].filter(Boolean))];
+      const bodyCandidates = [...new Set(cardBodyImageCandidatesOf(variant))];
+      const iconSourceAttribute = cardIndex < INITIAL_ICON_COUNT ? "src" : "data-deferred-src";
+      const iconPriority = cardIndex === 0 ? "high" : "auto";
       // 左のアイコンと元画像が同じでも、右側は全身立ち絵の表示領域として常に使う。
       const sidePortrait = state.view === "list" && !globalThis.matchMedia("(max-width: 640px)").matches ? bodyImage : "";
       const systems = grouped ? [...new Set(character.variants.map((item) => item.system).filter(Boolean))] : [variant.system].filter(Boolean);
@@ -1314,8 +1400,8 @@ function quoteSpotlightHtml(value) {
       const cycleButton = grouped && character.variants.length > 1 ? `<button class="character-card__variant-cycle" type="button" data-cycle-variant aria-label="次の姿「${escapeHtml(nextVariant.variant || nextVariant.name || nextVariant.system || `姿${nextIndex + 1}`)}」へ切り替える" title="次の姿へ切替"><i class="fa-solid fa-repeat" aria-hidden="true"></i>${cycleLabel}<small>${cycleCount}</small></button>` : "";
       const adjustButton = state.portraitAdjustMode ? `<button class="character-card__portrait-adjust" type="button" data-adjust-portrait aria-label="${escapeHtml(displayName)}の立ち絵を調整" title="立ち絵調整"><i class="fa-solid fa-sliders" aria-hidden="true"></i></button>` : "";
       return `<article class="character-card${grouped && character.variants.length > 1 ? " has-variants" : ""}" tabindex="0" data-character-id="${escapeHtml(character.id)}" data-card-variant-index="${variantIndex}" aria-label="${escapeHtml(displayName)}を開く" title="${escapeHtml(displayName)}" style="--character-system-color:${escapeHtml(systemColorOf(variant.system))}">
-        <div class="character-card__visual">${visualImage ? `<img${sharedPortraitSource ? ' class="is-body-preview"' : ""} src="${escapeHtml(visualImage)}" alt="${escapeHtml(displayName)}" loading="lazy" decoding="async" fetchpriority="low" data-image-candidates="${escapeHtml(JSON.stringify(visualCandidates))}" style="--card-icon-offset-y:${escapeHtml(cardIconOffsetYOf(variant))}px;--card-icon-offset-x:${escapeHtml(effectiveCardIconOffsetXOf(variant))}px">` : `<span class="character-card__initial" aria-hidden="true">${escapeHtml(displayName.slice(0, 1))}</span>`}</div>
-        ${sidePortrait ? `<div class="character-card__portrait-window" aria-hidden="true"><img src="${escapeHtml(sidePortrait)}" alt="" loading="lazy" decoding="async" fetchpriority="low" style="--card-portrait-list-scale:${escapeHtml(listPortraitScaleFor(null, portraitScaleOf(variant)).toFixed(3))};--card-portrait-list-offset-y:${escapeHtml(listPortraitOffsetYOf(variant).toFixed(2))}px;--card-portrait-list-offset-x:${escapeHtml((portraitOffsetXOf(variant) * 0.25).toFixed(2))}px"></div>` : ""}
+        <div class="character-card__visual"><span class="character-card__initial" aria-hidden="true">${escapeHtml(displayName.slice(0, 1))}</span>${visualImage ? `<img${sharedPortraitSource ? ' class="is-body-preview"' : ""} ${iconSourceAttribute}="${escapeHtml(visualImage)}" alt="${escapeHtml(displayName)}" loading="eager" decoding="async" fetchpriority="${iconPriority}" data-image-candidates="${escapeHtml(JSON.stringify(visualCandidates))}" style="--card-icon-offset-y:${escapeHtml(cardIconOffsetYOf(variant))}px;--card-icon-offset-x:${escapeHtml(effectiveCardIconOffsetXOf(variant))}px">` : ""}</div>
+        ${sidePortrait ? `<div class="character-card__portrait-window" aria-hidden="true"><img data-deferred-src="${escapeHtml(sidePortrait)}" alt="" loading="eager" decoding="async" fetchpriority="low" data-image-candidates="${escapeHtml(JSON.stringify(bodyCandidates))}" style="--card-portrait-list-scale:${escapeHtml(listPortraitScaleFor(null, portraitScaleOf(variant)).toFixed(3))};--card-portrait-list-offset-y:${escapeHtml(listPortraitOffsetYOf(variant).toFixed(2))}px;--card-portrait-list-offset-x:${escapeHtml((portraitOffsetXOf(variant) * 0.25).toFixed(2))}px"></div>` : ""}
         <div class="character-card__body"><p class="character-card__systems">${systemLabels}${alignmentBadge}${sortIndicator}${compactCatalogTagsHtml(character, variant)}</p>${cardTaglineOf(variant) ? `<p class="character-card__tagline">${yutorizeRubyHtml(cardTaglineOf(variant))}</p>` : ""}<h2>${escapeHtml(displayName)}</h2><p class="character-card__intro">${cardSummaryHtmlOf(variant)}</p></div>
         <span class="character-card__id" aria-hidden="true">#${escapeHtml(String(character.id).padStart(3, "0"))}</span>
         ${cycleButton}
@@ -1431,7 +1517,8 @@ function quoteSpotlightHtml(value) {
   function renderMergeSelect() {
     const options = state.characters.flatMap((character) => character.variants
       .map((variant, variantIndex) => ({ character, variant, variantIndex }))
-      .filter(({ variant }) => variant.hasDifference || String(variant.differenceJson || "").trim()))
+      .filter(({ variant }) => variant.hasDifference || String(variant.differenceJson || "").trim() ||
+        [variant.fullBodyUrl, variant.imageUrl, variant.iconUrl, variant.faceUrl].some(Boolean)))
       .sort((left, right) => numericIdOf(left.character) - numericIdOf(right.character) || nameCollator.compare(left.variant.name || "", right.variant.name || ""));
     mergeSelect.innerHTML = '<option value="">手入力する</option>' + options.map(({ character, variant, variantIndex }) => {
       const label = `#${String(character.id).padStart(3, "0")}　${variant.name || character.registrationName}${variant.variant ? `（${variant.variant}）` : ""}`;
@@ -2162,7 +2249,8 @@ function quoteSpotlightHtml(value) {
   }
   function mergeSelectionForInput(input) {
     if (state.mergeSelection) return state.mergeSelection;
-    const raw = cleanMergeInput(input), parsed = parseJsonLoose(raw);
+    const { raw, parsed, error } = readMergeInput(input);
+    if (error) return null;
     const targets = [];
     addMergeTarget(targets, parsed?.data?.name || raw);
     if (parsed?.data?.memo) addMergeTarget(targets, String(parsed.data.memo).split(/\r?\n/)[0]);
@@ -2174,6 +2262,10 @@ function quoteSpotlightHtml(value) {
     return best;
   }
   async function runCharacterMerge() {
+    mergeOutput.value = "";
+    mergeCopy.disabled = true;
+    const inputError = readMergeInput(mergeInput.value).error;
+    if (inputError) { mergeStatus.textContent = inputError; return; }
     // 初回表示でも、押し直しを要求せず一覧の到着を待ってそのまま統合する。
     if (!state.characters.length && state.characterLoadPromise) {
       mergeRun.disabled = true;
@@ -2216,7 +2308,7 @@ function quoteSpotlightHtml(value) {
     }
     mergeOutput.value = result.value;
     mergeCopy.disabled = false;
-    mergeStatus.textContent = `「${result.name}」の差分を統合しました。`;
+    mergeStatus.textContent = `「${result.name}」の立ち絵・表情差分を統合しました。`;
   }
   function activateSpoiler(element) {
     const revealed = element.classList.toggle("is-revealed");
@@ -2253,8 +2345,9 @@ function quoteSpotlightHtml(value) {
       })
       .filter((character) => character.variants.length);
     buildLocationDisplayNames();
-    configureHeroFaces();
     if (!state.characters.length) {
+      catalogImageObserver?.disconnect();
+      configureHeroFaces();
       pendingCardItems = [];
       renderedCardCount = 0;
       cardLoadSentinel.hidden = true;
@@ -2265,6 +2358,7 @@ function quoteSpotlightHtml(value) {
     renderSystemFilter();
     renderMergeSelect();
     renderCards();
+    configureHeroFaces();
     const initialId = new URLSearchParams(location.search).get("id");
     if (openInitial && initialId) openCharacter(initialId, null, { fromUrl: true });
   }
@@ -2463,18 +2557,14 @@ function quoteSpotlightHtml(value) {
     const visual = image.closest(".character-card__visual"), card = image.closest("[data-character-id]");
     const character = state.characters.find((item) => item.id === card?.dataset.characterId);
     const variant = character?.variants[Number(card?.dataset.cardVariantIndex)] || representativeOf(character || { variants: [] });
-    if (visual) visual.innerHTML = `<span class="character-card__initial" aria-hidden="true">${escapeHtml((variant.name || character?.registrationName || "?").slice(0, 1))}</span>`;
+    if (visual) {
+      visual.classList.remove("is-image-ready");
+      visual.innerHTML = `<span class="character-card__initial" aria-hidden="true">${escapeHtml((variant.name || character?.registrationName || "?").slice(0, 1))}</span>`;
+    } else image.hidden = true;
   }, true);
   grid.addEventListener("load", (event) => {
     const image = event.target;
-    if (!(image instanceof HTMLImageElement) || !image.matches(".character-card__portrait-window img")) return;
-    // 横幅が高さの 72% 以上なら、全身よりバストアップ寄りと判断する。
-    if (image.naturalWidth && image.naturalWidth / image.naturalHeight >= 0.72) image.dataset.listPortraitFraming = "bust";
-    const card = image.closest("[data-character-id]");
-    const character = state.characters.find((item) => item.id === card?.dataset.characterId);
-    const variant = character?.variants[Number(card?.dataset.cardVariantIndex)];
-    if (variant) image.style.setProperty("--card-portrait-list-scale", listPortraitScaleFor(image, portraitScaleOf(variant)).toFixed(3));
-    image.classList.add("is-ready");
+    if (image instanceof HTMLImageElement) markCatalogImageReady(image);
   }, true);
   grid.addEventListener("keydown", (event) => {
     const systemButton = event.target.closest("[data-system-filter]");
@@ -2528,7 +2618,9 @@ function quoteSpotlightHtml(value) {
   mergeSelect.addEventListener("change", () => {
     state.mergeSelection = selectedMergeVariant(mergeSelect.value);
     if (!state.mergeSelection) return;
-    mergeInput.value = state.mergeSelection.variant.name || state.mergeSelection.character.registrationName;
+    const currentInput = readMergeInput(mergeInput.value);
+    // Selecting a portrait must not discard the pasted character's stats/palette.
+    if (!currentInput.parsed && !currentInput.error) mergeInput.value = state.mergeSelection.variant.name || state.mergeSelection.character.registrationName;
     mergeStatus.textContent = `「${state.mergeSelection.variant.name || state.mergeSelection.character.registrationName}」を選択中です`;
   });
   mergeInput.addEventListener("input", () => {

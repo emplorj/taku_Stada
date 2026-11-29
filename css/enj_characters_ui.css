@@ -1,5 +1,12 @@
 /* Character catalog UI tuning layer. */
 
+/* Keep a visible initial until the first image has actually loaded. */
+.character-card__visual > img,
+.character-card__visual > .character-card__initial { grid-area: 1 / 1; }
+.character-card__visual > img { opacity: 0; }
+.character-card__visual > img.is-ready { opacity: 1; }
+.character-card__visual.is-image-ready > .character-card__initial { visibility: hidden; }
+
 /* The overflow count is an actual button, not loose text. Keep it square. */
 .character-card__tags-more,
 .character-card__tags--inline .character-card__tags-more {
