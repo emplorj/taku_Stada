@@ -2306,8 +2306,12 @@ function createDxRoiceFromJson(sheetData) {
     if (type === "1") {
       icon = "💥";
       roiceMax--;
+      if(sheetData.draftYutorize)roiceCount--;
     } else if (type === "2") {
       icon = "💕";
+    } else if (type === "3" && sheetData.draftYutorize) {
+      icon = "😡";
+      roiceCount--;
     }
 
     const posText = normalizeDxRoiceEmotion(pos[index], posIds[index]);
@@ -3044,7 +3048,7 @@ function convertTim(x) {
   }
 }
 
-function getDataNC(html, url, img, opt, additionalPalette) {
+function readNechronicaHtml(html) {
   const names = pickAllFieldsByName(html, "Power_name[]");
   const timings = pickAllFieldsByName(html, "V_Power_timing[]");
   const costs = pickAllFieldsByName(html, "Power_cost[]");
@@ -3074,93 +3078,71 @@ function getDataNC(html, url, img, opt, additionalPalette) {
       return Math.abs(b.len - names.length) - Math.abs(a.len - names.length);
     })[0].arr;
 
-  const bui = [
-    ["【マニューバ名】 《タイミング / コスト / 射程》"],
-    ["👧頭"],
-    ["💪腕"],
-    ["🧍胴"],
-    ["🦵脚"],
-  ];
-
-  for (let i = 0; i < names.length; i++) {
-    if (!names[i] || names[i].includes("Power_id")) continue;
-    const normalizedRange = String(ranges[i] || "").replace(/~/g, "～");
-    const normalizedMemo = String(memos[i] || "")
-      .replace(/[\r\n]+/g, "\\n")
-      .trim();
-    const txt = `【${names[i]}】《${convertTim(timings[i])}/${costs[i] || ""}/${normalizedRange}》${normalizedMemo ? `\\n${normalizedMemo}` : ""}`;
-    const pos = String(positions[i] || "");
-    if (["1", "2", "3"].includes(pos)) bui[0].push(`🟩${txt}`);
-    else if (pos === "4") bui[1].push(`⭕${txt}`);
-    else if (pos === "5") bui[2].push(`⭕${txt}`);
-    else if (pos === "6") bui[3].push(`⭕${txt}`);
-    else if (pos === "7") bui[4].push(`⭕${txt}`);
-  }
-
-  const toDamagedPartDisplay = (lines) =>
-    lines
-      .map((line) => String(line || "").trim())
-      .filter(Boolean)
-      .join("\n");
-
-  const buiList =
-    "未使用：🟩、使用：✅、無事：⭕、損傷：❌\n" +
-    bui[0].join("\n") +
-    "\n" +
-    toDamagedPartDisplay(bui[1]) +
-    "\n" +
-    toDamagedPartDisplay(bui[2]) +
-    "\n" +
-    toDamagedPartDisplay(bui[3]) +
-    "\n" +
-    toDamagedPartDisplay(bui[4]);
-
-  let commandPalette = bui
-    .map((b) => b.join("\n"))
-    .join("\n")
-    .replace(/⭕/g, "");
-
   const mirenNames = pickAllByName(html, "roice_name[]");
   const mirenPos = pickAllByName(html, "roice_pos[]");
   const mirenDmg = pickAllByName(html, "roice_damage[]");
+  return {
+    name: getNameBySystem(html, "Nechronica"),
+    initiative: pickInputByName(html, "Act_Total", pickInputById(html, "Act_Total", "0")),
+    carma: pickInputById(html, "pc_carma", ""), age: pickInputById(html, "age", ""),
+    position: pickInputByName(html, "Position_Name", ""), main: pickInputByName(html, "MCLS_Name", ""),
+    sub: pickInputByName(html, "SCLS_Name", ""), initial: pickInputByName(html, "sex", ""),
+    memories: pickAllByName(html, "kakera_name[]"),
+    maneuvers: names.map((name,i)=>({name,body:String(positions[i]||""),timing:convertTim(timings[i]),cost:costs[i]||"",range:ranges[i]||"",effect:memos[i]||""})),
+    miren: mirenNames.map((name,i)=>({name,kind:mirenPos[i]||"",madness:mirenDmg[i]||""})),
+  };
+}
 
-  const status = [
-    { label: "頭", value: bui[1].length - 1, max: bui[1].length - 1 },
-    { label: "腕", value: bui[2].length - 1, max: bui[2].length - 1 },
-    { label: "胴", value: bui[3].length - 1, max: bui[3].length - 1 },
-    { label: "脚", value: bui[4].length - 1, max: bui[4].length - 1 },
-  ];
-  for (let i = 0; i < mirenNames.length; i++) {
-    if (mirenNames[i] && !(mirenPos[i] || "").includes("roice_id")) {
-      status.push({
-        label: `${mirenNames[i]}(${mirenPos[i] || ""})`,
-        value: toInt(mirenDmg[i], 0),
-        max: 4,
-      });
-    }
+function getDataNC(html, url, img, opt, additionalPalette, draft = null) {
+  const snapshot = draft || readNechronicaHtml(html);
+  const cfg = snapshot.options || {};
+  const reflectDamage = cfg.damaged === true;
+  const headers = ["【マニューバ名】 《タイミング / コスト / 射程》","👧頭","💪腕","🧍胴","🦵脚"];
+  const bui = headers.map(x=>[x]);
+  const paletteParts = headers.map(x=>[x]);
+  const bodies = ["頭","腕","胴","脚"];
+  const status = bodies.map(label=>({label,value:0,max:0}));
+  for (const row of snapshot.maneuvers) {
+    if (!row.name || row.name.includes("Power_id")) continue;
+    const pos = String(row.body || "");
+    const group = (["1","2","3"].includes(pos) || (draft && pos==="0")) ? 0 : ["4","5","6","7"].includes(pos) ? Number(pos)-3 : -1;
+    if(group<0) continue;
+    const lost = reflectDamage && row.damaged === true;
+    const normalizedRange = String(row.range || "").replace(/~/g,"～");
+    const normalizedMemo = cfg.effects === false ? "" : String(row.effect || "").replace(/[\r\n]+/g,"\\n").trim();
+    const name = String(row.name).replace(/[\r\n]+/g," ");
+    const txt = `【${name}】《${row.timing || ""}/${row.cost || ""}/${normalizedRange}》${normalizedMemo ? `\\n${normalizedMemo}` : ""}`;
+    const icon = lost ? "❌" : group===0 ? (reflectDamage && row.used ? "✅" : "🟩") : "⭕";
+    bui[group].push(icon+txt);
+    if(!lost) paletteParts[group].push((group===0?"🟩":"")+txt);
+    if(group>0){status[group-1].max++; if(!lost)status[group-1].value++;}
   }
-
-  const initiative = toInt(
-    pickInputByName(html, "Act_Total", pickInputById(html, "Act_Total", "0")),
-    0,
-  );
+  const buiList = "未使用：🟩、使用：✅、無事：⭕、損傷：❌\n"+bui.map(lines=>lines.join("\n")).join("\n");
+  const commandPalette = paletteParts.map(lines=>lines.join("\n")).join("\n").replace(/⭕/g,"");
+  const used = new Set(bodies);
+  for(const row of snapshot.miren){
+    if(!row.name || String(row.kind).includes("roice_id"))continue;
+    const base = `${row.name}(${row.kind || ""})`;
+    let label=base,i=2;
+    if(draft){while(used.has(label))label=base+" "+i++;used.add(label);}
+    status.push({label,value:draft?Math.max(0,Math.min(4,toInt(row.madness,0))):toInt(row.madness,0),max:4});
+  }
+  const initiative = toInt(snapshot.initiative,0);
   const hanyou =
-    "\n◆汎用\nnm 未練表\nnmn 中立者への未練表\nnme 敵への未練表\nNC+1 対話判定：\nNC 対話判定：\nNC-1 対話判定：\nNC+2 狂気判定\nNC+1 狂気判定\nNC 狂気判定\nNC-1 狂気判定\nNC-2 狂気判定\nNC+2 行動判定\nNC+1 行動判定\nNC 行動判定\nNC-1 行動判定\nNC-2 行動判定\nNA+2 攻撃判定\nNA+1 攻撃判定\nNA 攻撃判定\nNA-1 行動判定\nNA-2 行動判定\n◆行動値操作\n:initiative-1\n:initiative-2\n:initiative-3";
+    "\n◆汎用\nnm 未練表\nnmn 中立者への未練表\nnme 敵への未練表\nNC+1 対話判定：\nNC 対話判定：\nNC-1 対話判定：\nNC+2 狂気判定\nNC+1 狂気判定\nNC 狂気判定\nNC-1 狂気判定\nNC-2 狂気判定\nNC+2 行動判定\nNC+1 行動判定\nNC 行動判定\nNC-1 行動判定\nNC-2 行動判定\nNA+2 攻撃判定\nNA+1 攻撃判定\nNA 攻撃判定\nNA-1 攻撃判定\nNA-2 攻撃判定\n◆行動値操作\n:initiative-1\n:initiative-2\n:initiative-3";
 
   let memo = "";
   if (opt[0]) {
-    memo = `${buiList}\n\n基礎データ:\n暗示：${pickInputById(html, "pc_carma", "")}　享年：${pickInputById(html, "age", "")}\nポジション：${pickInputByName(html, "Position_Name", "")}\nクラス：${pickInputByName(html, "MCLS_Name", "")}/${pickInputByName(html, "SCLS_Name", "")}\n初期配置：${pickInputByName(html, "sex", "")}\n[記憶のカケラ]\n${pickAllByName(html, "kakera_name[]").join("、")}`;
+    memo = `${buiList}\n\n基礎データ:\n暗示：${snapshot.carma}　享年：${snapshot.age}\nポジション：${snapshot.position}\nクラス：${snapshot.main}/${snapshot.sub}\n初期配置：${snapshot.initial}`;
+    if(cfg.memories !== false) memo += `\n[記憶のカケラ]\n${snapshot.memories.join("、")}`;
+    if(cfg.notes === true && snapshot.notes) memo += "\n\n"+snapshot.notes;
   }
-
-  let commands = opt[1]
-    ? `${commandPalette}${hanyou}\n:initiative=${initiative}`
-    : "";
+  let commands = opt[1] ? `${commandPalette}${hanyou}\n:initiative=${initiative}` : "";
   if (additionalPalette) commands += `\n${additionalPalette}`;
-
   const out = {
     kind: "character",
     data: {
-      name: getNameBySystem(html, "Nechronica"),
+      name: snapshot.name || "名称未設定",
       memo,
       initiative,
       externalUrl: url,
@@ -3169,6 +3151,7 @@ function getDataNC(html, url, img, opt, additionalPalette) {
     },
   };
   if (img) out.data.iconUrl = img;
+  if(draft && /^#[\da-f]{6}$/i.test(cfg.color || ""))out.data.color=cfg.color;
   return out;
 }
 
@@ -4071,8 +4054,93 @@ function processSatasupeDraft(formData) {
   };
 }
 
+// キャラシUtl：入力を限定し、保存先へのアクセスやURLの取得は行わない。
+const DRAFT_MODES = ["satasupe-draft-v1", "nechro-draft-v1", "dx3rd-draft-v1"];
+const isDraftMode = mode => DRAFT_MODES.includes(mode);
+function draftReader(input, label) {
+  const invalid = () => { throw new Error(label + "の入力データ形式が不正です"); };
+  const isRecord = v => v !== null && typeof v === "object" && !Array.isArray(v);
+  if (!isRecord(input) || JSON.stringify(input).length > 240000) invalid();
+  const obj = v => { if(v == null) return {}; if(!isRecord(v)) invalid();return v; };
+  const val = v => {if(v == null)return "";if(typeof v !=="string"||v.length>32000)invalid();return v;};
+  const fields = (v, keys) => {const o=obj(v);return Object.fromEntries(keys.map(k=>[k,val(o[k])]));};
+  const rows = (v,fn,max=200) => {if(v==null)return [];if(!Array.isArray(v)||v.length>max)invalid();return v.map(fn);};
+  const bool = (v,fallback=false) => {if(v==null)return fallback;if(typeof v!=="boolean")invalid();return v;};
+  const color = v => { const c=val(v);if(c&&!/^#?[\da-f]{6}$/i.test(c))invalid();return c?"#"+c.replace(/^#/,""):""; };
+  return {invalid,obj,val,fields,rows,bool,color};
+}
+
+function processNechronicaDraft(formData) {
+  const input=formData.snapshot;
+  const {invalid,obj,val,fields,rows,bool,color}=draftReader(input,"ネクロニカ");
+  const opt=obj(input.options);
+  const options={damaged:bool(opt.damaged,true),effects:bool(opt.effects,true),memories:bool(opt.memories,true),notes:bool(opt.notes),color:color(opt.color)};
+  const snapshot={
+    ...fields(input,["name","initiative","carma","age","position","main","sub","initial"]),
+    memories:options.memories?rows(input.memories,val):[],
+    notes:options.notes?val(input.notes):"",
+    maneuvers:rows(input.maneuvers,v=>{
+      const o=obj(v),r=fields(o,["name","body","timing","cost","range","effect"]);
+      if(!/^[0-7]$/.test(r.body))invalid();
+      if(!options.effects)r.effect="";
+      return {...r,damaged:bool(o.damaged),used:bool(o.used)};
+    }),
+    miren:rows(input.miren,v=>fields(v,["name","kind","madness"])),
+    options,
+  };
+  const id=val(formData.sheetId);
+  if(id&&!/^\d{1,30}$/.test(id))invalid();
+  const url=id?"https://charasheet.vampire-blood.net/"+id:undefined;
+  const character=getDataNC("",url,"",[true,true],val(input.additionalPalette),snapshot);
+  return {message:"駒データを生成しました",out:JSON.stringify(character),eff:[[1,2]]};
+}
+
+// DX3rdの編集フォーム（ゆとシート）の計算値を既存のDX JSON変換へ渡す。
+// 保存済みシート用の外部コンボデータは問い合わせず、入力済みコンボを使用する。
+function createDxDraftComboPalette(combos) {
+  const int=(s,defaultValue)=>{const v=String(s||"").normalize("NFKC").trim();return v===""?defaultValue:/^[+-]?\d+$/.test(v)&&Number.isSafeInteger(Number(v))?Number(v):null;};
+  const signed=n=>n>=0?"+"+n:String(n);
+  const single=s=>String(s||"").replace(/[\r\n]+/g," ").trim();
+  const lines=[];
+  for(const combo of combos){
+    if(!combo.name)continue;
+    const label=[single(combo.name),single(combo.condition)].filter(Boolean).join("／");
+    const desc=[combo.timing,combo.skill,combo.target,combo.range,combo.encroach? "侵蝕："+combo.encroach:"",combo.combination].map(single).filter(Boolean).join(" / ");
+    if(desc)lines.push("【"+label+"】 "+desc);
+    const base=int(combo.baseDice,0),add=int(combo.diceAdd,0),lv=int(combo.skillLv,0),fixed=int(combo.fixedAdd,0),crit=int(combo.crit,10);
+    if([base,add,lv,fixed,crit].every(x=>x!==null)&&crit>=2&&crit<=10&&base+add>=0&&(combo.baseDice!==""||combo.diceAdd!=="")){
+      lines.push("("+String(base+add)+"+{侵蝕率D})DX"+crit+signed(lv+fixed)+" "+label);
+    }
+    else if(combo.baseDice||combo.diceAdd||combo.skillLv||combo.fixedAdd||combo.crit)lines.push("ダイス："+[combo.baseDice,combo.diceAdd].filter(Boolean).join(" / ")+"　C値："+combo.crit+"　達成値："+[combo.skillLv,combo.fixedAdd].filter(Boolean).join(" / ")+" "+label);
+    if(combo.atk)lines.push("攻撃力："+single(combo.atk)+" "+label);
+  }
+  return lines.length?"◆コンボ\n"+lines.join("\n"):"";
+}
+
+async function processDx3rdDraft(formData) {
+  const input=formData.snapshot;
+  const {invalid,obj,val,fields,rows,bool,color}=draftReader(input,"DX3rd");
+  const opt=obj(input.options);
+  const notes=bool(opt.notes);
+  const source=fields(input,["pc_name","pc_codename","works_name","cover_name","class1_name","class2_name","class3_name","age","sex","NP1","NP2","NP3","NP4","NP5","NP6","NP7","money"]);
+  for(const key of ["skill_tokugi","skill_memo","V_skill_id","effect_name","effect_lv","roice_type","roice_name","roice_pos","roice_neg","roice_pos_input","roice_neg_input"]){
+    source[key]=rows(input[key],val);
+  }
+  source.draftYutorize=true;
+  source.pc_making_memo=notes?val(input.pc_making_memo):"";
+  const combos=rows(input.combos,v=>fields(v,["name","condition","timing","skill","target","range","encroach","combination","baseDice","diceAdd","skillLv","fixedAdd","crit","atk"]),400);
+  const id=val(formData.sheetId);
+  if(id&&!/^[a-zA-Z0-9_-]{1,200}$/.test(id))invalid();
+  const url=id?"https://yutorize.work/ytsheet/dx3rd/?id="+encodeURIComponent(id):undefined;
+  const character=await getDataDX(source,url,"",[true,true],val(input.additionalPalette),createDxDraftComboPalette(combos));
+  const c=color(opt.color);if(c)character.data.color=c;
+  return {message:"駒データを生成しました",out:JSON.stringify(character),eff:getEffectDX(source)};
+}
+
 async function processSheetData(formData) {
   if (formData && formData.mode === "satasupe-draft-v1") return processSatasupeDraft(formData);
+  if (formData && formData.mode === "nechro-draft-v1") return processNechronicaDraft(formData);
+  if (formData && formData.mode === "dx3rd-draft-v1") return processDx3rdDraft(formData);
   const url = formData.sheet;
   const img = formData.img;
   const plName = String(formData.plName || "").trim();
@@ -4248,7 +4316,7 @@ async function handler(req, res) {
       res.end(
         JSON.stringify({
           message: "koma-maker API is running. Use POST with JSON body.",
-          modes: ["satasupe-draft-v1"],
+          modes: DRAFT_MODES,
         }),
       );
       return;
@@ -4266,7 +4334,7 @@ async function handler(req, res) {
         ? JSON.parse(req.body || "{}")
         : req.body || {};
 
-    if (body.mode === "satasupe-draft-v1") res.setHeader("Cache-Control", "no-store");
+    if (isDraftMode(body.mode)) res.setHeader("Cache-Control", "no-store");
     const result = await processSheetData(body);
     res.statusCode = 200;
     res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -4308,7 +4376,7 @@ exports.handler = async (event) => {
       headers: corsHeaders,
       body: JSON.stringify({
         message: "koma-maker API is running. Use POST with JSON body.",
-        modes: ["satasupe-draft-v1"],
+        modes: DRAFT_MODES,
       }),
     };
   }
@@ -4325,7 +4393,7 @@ exports.handler = async (event) => {
     const result = await processSheetData(body);
     return {
       statusCode: 200,
-      headers: body.mode === "satasupe-draft-v1" ? { ...corsHeaders, "Cache-Control": "no-store" } : corsHeaders,
+      headers: isDraftMode(body.mode) ? { ...corsHeaders, "Cache-Control": "no-store" } : corsHeaders,
       body: JSON.stringify(result),
     };
   } catch (error) {
