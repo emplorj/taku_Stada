@@ -1375,8 +1375,8 @@ function createComboPaletteFromData(comboData) {
       .filter(Boolean);
   };
 
-  const getAllSelectedSources = (combo) => {
-    const effects = getRelevantEffects(combo).map((e) => ({
+  const getAllSelectedSources = (combo, relevantEffects) => {
+    const effects = relevantEffects.map((e) => ({
       ...e,
       sourceType: "effect",
     }));
@@ -1499,7 +1499,7 @@ function createComboPaletteFromData(comboData) {
     const sourceList =
       Array.isArray(combo.allSelectedSources) && combo.allSelectedSources.length
         ? combo.allSelectedSources
-        : getAllSelectedSources(combo);
+        : getAllSelectedSources(combo, relevantEffects);
 
     const computed = calculateFromValues(combo, sourceList);
     const compositionText =
@@ -1940,13 +1940,10 @@ async function fetchAndIdentifySystem(url) {
   }
 
   if (lower.includes("character-sheets.appspot.com/satasupe/")) {
-    let html;
-    try {
-      html = await fetchViaPhantom(url);
-    } catch (_) {
-      html = await fetchRawHtml(url);
-    }
-    const satasupeData = await fetchAppspotDisplayJson(url, "satasupe");
+    const [html, satasupeData] = await Promise.all([
+      fetchViaPhantom(url).catch(() => fetchRawHtml(url)),
+      fetchAppspotDisplayJson(url, "satasupe"),
+    ]);
     return { system: "Satasupe", html, satasupeData };
   }
 
@@ -2084,9 +2081,8 @@ function getDxName(sheetData) {
   return firstText(sheetData.pc_name, sheetData.koma_name, sheetData.data_title, "(名前未設定)");
 }
 
-function getDxSkillParamsFromJson(sheetData) {
+function getDxSkillParamsFromJson(sheetData, namedSkills = getDxNamedSkillsFromJson(sheetData)) {
   const tokugi = arrayOrEmpty(sheetData.skill_tokugi);
-  const namedSkills = getDxNamedSkillsFromJson(sheetData);
   const hasNamed = {};
   namedSkills.forEach((skill) => {
     hasNamed[skill.kind] = true;
@@ -2145,9 +2141,9 @@ function getDxNamedSkillsFromJson(sheetData) {
   return result;
 }
 
-function groupDxNamedSkillsByKind(sheetData) {
+function groupDxNamedSkillsByKind(sheetData, namedSkills = getDxNamedSkillsFromJson(sheetData)) {
   const grouped = { "運転": [], "芸術": [], "知識": [], "情報": [] };
-  getDxNamedSkillsFromJson(sheetData).forEach((skill) => {
+  namedSkills.forEach((skill) => {
     if (grouped[skill.kind]) grouped[skill.kind].push(skill);
   });
   return grouped;
@@ -2164,8 +2160,8 @@ function createDxNamedSkillLines(ability, kind, namedSkills) {
   return list.map((skill) => `({${ability}}+{侵蝕率D})DX+{${skill.label}} ${ability}〈${skill.label}〉`);
 }
 
-function createDxChapaleFromJson(sheetData) {
-  const namedSkills = groupDxNamedSkillsByKind(sheetData);
+function createDxChapaleFromJson(sheetData, namedSkillEntries = getDxNamedSkillsFromJson(sheetData)) {
+  const namedSkills = groupDxNamedSkillsByKind(sheetData, namedSkillEntries);
   return [
     "ステータス 肉体:{肉体} 感覚:{感覚} 精神:{精神} 社会:{社会}",
     "({肉体}+{侵蝕率D})DX+{白兵} 肉体〈白兵〉",
@@ -2355,7 +2351,8 @@ async function getDataDX(source, url, img, opt, additionalPalette, comboPalette,
   if (source && typeof source === "object") {
     const sheetData = source;
     const roice = createDxRoiceFromJson(sheetData);
-    let commands = opt[1] ? createDxChapaleFromJson(sheetData) : "";
+    const namedSkills = getDxNamedSkillsFromJson(sheetData);
+    let commands = opt[1] ? createDxChapaleFromJson(sheetData, namedSkills) : "";
     if (opt[1] && comboPalette) commands += (commands ? "\n" : "") + comboPalette;
     if (additionalPalette) commands += (commands ? "\n" : "") + additionalPalette;
 
@@ -2379,7 +2376,7 @@ async function getDataDX(source, url, img, opt, additionalPalette, comboPalette,
           { label: "感覚", value: toZeroString(sheetData.NP2) },
           { label: "精神", value: toZeroString(sheetData.NP3) },
           { label: "社会", value: toZeroString(sheetData.NP4) },
-          ...getDxSkillParamsFromJson(sheetData),
+          ...getDxSkillParamsFromJson(sheetData, namedSkills),
         ],
         commands,
       },

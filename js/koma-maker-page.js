@@ -707,17 +707,12 @@ function replaceShinobigamiInfoBlockInMemo(memo, infoText) {
   ].join("\n");
 }
 
-function syncShinobigamiInfoToKomaOutput(infoText) {
+function syncShinobigamiInfoToKomaOutput(infoText, parsedOutput) {
   if (!infoText || !outputArea) return;
   const noMemoCheckbox = document.getElementById("noMemo");
   if (noMemoCheckbox && noMemoCheckbox.checked) return;
 
-  let parsed = null;
-  try {
-    parsed = JSON.parse(String(outputArea.value || ""));
-  } catch (_) {
-    return;
-  }
+  const parsed = parsedOutput === undefined ? parseKomaOutput(outputArea.value) : parsedOutput;
   if (!parsed || !parsed.data || typeof parsed.data.memo !== "string") return;
   parsed.data.memo = replaceShinobigamiInfoBlockInMemo(
     parsed.data.memo,
@@ -728,7 +723,7 @@ function syncShinobigamiInfoToKomaOutput(infoText) {
   lastRawOutputText = rendered;
 }
 
-function renderShinobigamiInfoOutput() {
+function renderShinobigamiInfoOutput(parsedOutput) {
   if (!shinobigamiInfoOutputArea) return;
   const text = buildShinobigamiInfoText();
   shinobigamiInfoOutputArea.value =
@@ -736,7 +731,7 @@ function renderShinobigamiInfoOutput() {
   if (copyShinobigamiInfoButton) {
     copyShinobigamiInfoButton.disabled = !text;
   }
-  syncShinobigamiInfoToKomaOutput(text);
+  syncShinobigamiInfoToKomaOutput(text, parsedOutput);
 }
 
 function renderShinobigamiInfoEditor() {
@@ -866,13 +861,15 @@ function resizeShinobigamiInfoRows(countValue) {
   renderShinobigamiInfoOutput();
 }
 
-function fillShinobigamiInfoSectionFromOutput(rawText) {
-  let parsed = null;
+function parseKomaOutput(rawText) {
   try {
-    parsed = JSON.parse(String(rawText || ""));
+    return JSON.parse(String(rawText || ""));
   } catch (_) {
-    parsed = null;
+    return null;
   }
+}
+
+function fillShinobigamiInfoSectionFromOutput(rawText, parsed = parseKomaOutput(rawText), displayedOutput) {
   const externalUrl = String(
     parsed && parsed.data && parsed.data.externalUrl
       ? parsed.data.externalUrl
@@ -898,7 +895,7 @@ function fillShinobigamiInfoSectionFromOutput(rawText) {
     shinobigamiPlayerCountInput.value = String(playerCount);
   }
   renderShinobigamiInfoEditor();
-  renderShinobigamiInfoOutput();
+  renderShinobigamiInfoOutput(displayedOutput);
   setShinobigamiInfoSectionVisible(true);
 }
 
@@ -1109,13 +1106,7 @@ function stripKakeraFromBaseLines(baseLines) {
   return lines.slice(0, startIdx).filter((x) => String(x || "").trim() !== "");
 }
 
-function applyNechronicaOutputDisplayFilter(rawOutText) {
-  let parsedOut = null;
-  try {
-    parsedOut = JSON.parse(String(rawOutText || ""));
-  } catch (_) {
-    return String(rawOutText || "");
-  }
+function applyNechronicaOutputDisplayFilter(rawOutText, parsedOut = parseKomaOutput(rawOutText)) {
   if (!parsedOut || !parsedOut.data) return String(rawOutText || "");
 
   const memo = String(parsedOut.data.memo || "");
@@ -1131,12 +1122,13 @@ function applyNechronicaOutputDisplayFilter(rawOutText) {
     includeOutputNechronicaBaseCheckbox.checked
   );
   const baseLinesForOutput = stripKakeraFromBaseLines(parsedMemo.baseLines);
-  parsedOut.data.memo = buildNechronicaMemoFromParsed(
+  const memoForDisplay = buildNechronicaMemoFromParsed(
     { ...parsedMemo, baseLines: baseLinesForOutput },
     includeManeuver,
     includeBase,
   );
-  return JSON.stringify(parsedOut);
+  // Display filters must not change the source used by the editors and copy controls.
+  return JSON.stringify({ ...parsedOut, data: { ...parsedOut.data, memo: memoForDisplay } });
 }
 
 function renderNechronicaEditor() {
@@ -1429,14 +1421,7 @@ function setNechronicaUsedToSafeForAll() {
   renderNechronicaQuoteOutput();
 }
 
-function fillNechronicaSectionFromOutput(rawText) {
-  let parsed = null;
-  try {
-    parsed = JSON.parse(String(rawText || ""));
-  } catch (_) {
-    parsed = null;
-  }
-
+function fillNechronicaSectionFromOutput(rawText, parsed = parseKomaOutput(rawText)) {
   const memo = String(
     parsed && parsed.data && parsed.data.memo ? parsed.data.memo : "",
   );
@@ -1541,11 +1526,11 @@ function fillItemSectionFromOutput(
   rawText,
   itemLimits = null,
   itemSectionsFromApi = null,
+  outObj = parseKomaOutput(rawText),
 ) {
   let memo = "";
   let isSatasupe = false;
   try {
-    const outObj = JSON.parse(String(rawText || ""));
     memo = String(
       outObj && outObj.data && outObj.data.memo ? outObj.data.memo : "",
     );
@@ -1591,13 +1576,6 @@ function fillItemSectionFromOutput(
   const ajitoCurrent = countFilled(sections.ajito);
   const vehicleCurrent = countFilled(sections.vehicle);
 
-  const outObj = (() => {
-    try {
-      return JSON.parse(String(rawText || ""));
-    } catch (_) {
-      return null;
-    }
-  })();
   const handMax = Math.max(0, Number(itemLimits && itemLimits.handMax) || 0);
   const ajitoMax = Math.max(0, Number(itemLimits && itemLimits.ajitoMax) || 10);
   const vehicleMax = Math.max(
@@ -2045,38 +2023,19 @@ sheetForm.addEventListener("submit", function (event) {
     plName: plNameInput ? plNameInput.value : "",
     nomemo: document.getElementById("noMemo").checked.toString(),
     nochp: document.getElementById("noChp").checked.toString(),
-    useComboPalette: "false",
   };
 
   submitSheetData(formData)
-    .then(async (result) => {
+    .then((result) => {
       setProgressAtLeast(92, true);
-      if (result && result.comboFound) {
-        const yes = window.confirm(
-          "コンボデータが見つかりました！コンボデータを反映させますか？",
-        );
-        if (yes) {
-          setProgress(25, false);
-          formData.useComboPalette = "true";
-          const resultWithCombo = await submitSheetData(formData);
-          setProgressAtLeast(92, true);
-          updatePage(resultWithCombo);
-          return;
-        }
-      }
+      // The API already includes saved combos in this response.
       updatePage(result);
     })
     .catch(showError);
 });
 
 
-function normalizeDxComboCommandEscapesInOutput(renderedOut) {
-  let parsed;
-  try {
-    parsed = JSON.parse(String(renderedOut || ""));
-  } catch (_e) {
-    return renderedOut;
-  }
+function normalizeDxComboCommandEscapesInOutput(renderedOut, parsed = parseKomaOutput(renderedOut)) {
   if (!parsed || !parsed.data || typeof parsed.data.commands !== "string") {
     return renderedOut;
   }
@@ -2159,9 +2118,10 @@ function updatePage(result) {
       renderedOut = String(outRaw);
     }
   }
+  const parsedOutput = parseKomaOutput(renderedOut);
   if (hideMemoDisplay) {
     try {
-      const parsed = JSON.parse(renderedOut);
+      const parsed = parsedOutput;
       if (
         parsed &&
         parsed.data &&
@@ -2189,12 +2149,12 @@ function updatePage(result) {
     } catch (_) {}
   }
 
-  renderedOut = normalizeDxComboCommandEscapesInOutput(renderedOut);
+  renderedOut = normalizeDxComboCommandEscapesInOutput(renderedOut, parsedOutput);
 
   setProgressAtLeast(95, true);
   messageArea.textContent = result.message || "メッセージの受信に失敗した。";
   lastRawOutputText = renderedOut;
-  outputArea.value = applyNechronicaOutputDisplayFilter(lastRawOutputText);
+  outputArea.value = applyNechronicaOutputDisplayFilter(lastRawOutputText, parsedOutput);
 
   // セクション解析は表示フィルタ適用前の生データを使う。
   // （表示側チェックがOFFでも、ネクロニカ/アイテムの下部UIは維持するため）
@@ -2204,6 +2164,7 @@ function updatePage(result) {
     sectionSourceText,
     result && result.itemLimits,
     result && result.itemSections,
+    parsedOutput,
   );
   const hasStellarSheath = fillStellarSheathSection(
     result && result.stellarSheathOut,
@@ -2218,8 +2179,9 @@ function updatePage(result) {
         ? "sw25-fellow"
         : "",
   );
-  fillNechronicaSectionFromOutput(sectionSourceText);
-  fillShinobigamiInfoSectionFromOutput(sectionSourceText);
+  fillNechronicaSectionFromOutput(sectionSourceText, parsedOutput);
+  fillShinobigamiInfoSectionFromOutput(sectionSourceText, parsedOutput,
+    outputArea.value === sectionSourceText ? parsedOutput : undefined);
 
   const txt = outputArea.value || "";
   const canCopy =
@@ -2272,8 +2234,6 @@ function finalizeUiUpdate() {
   stopProgressTracking();
   setProgress(100, true);
 
-  setTimeout(() => {
-    submitButton.disabled = false;
-    loadingOverlay.style.display = "none";
-  }, 350);
+  submitButton.disabled = false;
+  loadingOverlay.style.display = "none";
 }
