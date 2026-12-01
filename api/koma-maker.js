@@ -3220,7 +3220,7 @@ function chapareSata(satasupeData) {
   lines.push("({肉体})R>=7[1,1,13] BT(酒)");
 
   lines.push("＠武器");
-  const noWeaponDamage = toInt(power.destroy, 0) - 1;
+  const noWeaponDamage = toInt(String(power.destroy ?? "").normalize("NFKC"), 0) - 1;
   lines.push(
     `({攻撃力})R>=6[,1,13] 武器なし 破壊力:${noWeaponDamage} ※成功度加算不可`,
   );
@@ -3331,7 +3331,9 @@ function buildSatasupeMemo(satasupeData, plName = "") {
       ? String(obj[key].value)
       : "";
 
-  const hobbyNames = learned
+  const hobbyNames = Array.isArray(satasupeData?.hobbyLabels)
+    ? satasupeData.hobbyLabels
+    : learned
     .map((x) => String((x && x.id) || ""))
     .filter((id) => /^hobby\.\d+_\d+$/.test(id))
     .map((id) => {
@@ -3367,7 +3369,7 @@ function buildSatasupeMemo(satasupeData, plName = "") {
     const isAjito = place.includes("アジト");
     const isNorimono = place.includes("乗物");
 
-    const line = nm;
+    let line = nm;
     if (place && !isAjito && !isNorimono) line += `（${place}に）`;
     if (isAjito) ajitoItemLines.push(line);
     else if (isNorimono) norimonoItemLines.push(line);
@@ -3461,12 +3463,13 @@ function getDataSata(
   const satasupeName =
     String(base.name || "") ||
     pickInputById(html, "base.name", "") ||
-    getNameBySystem(html, "Satasupe");
+    (html ? getNameBySystem(html, "Satasupe") : "");
 
-  const lifeMax = toInt(readAbl("life", "base.abl.life.value"), 0);
-  const bodyDamage = toInt(cond && cond.body && cond.body.value, 0);
-  const mentalDamage = toInt(cond && cond.mental && cond.mental.value, 0);
-  const walletDamage = toInt(cond && cond.wallet && cond.wallet.value, 0);
+  const sataInt = (v) => toInt(String(v ?? "").normalize("NFKC"), 0);
+  const lifeMax = Math.max(0, sataInt(readAbl("life", "base.abl.life.value")));
+  const bodyDamage = sataInt(cond && cond.body && cond.body.value);
+  const mentalDamage = sataInt(cond && cond.mental && cond.mental.value);
+  const walletDamage = sataInt(cond && cond.wallet && cond.wallet.value);
   const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
   const bodyNow = clamp(10 - bodyDamage, 0, 10);
   const mentalNow = clamp(10 - mentalDamage, 0, 10);
@@ -3477,10 +3480,9 @@ function getDataSata(
     data: {
       name: satasupeName,
       memo: opt[0] ? buildSatasupeMemo(satasupeData, plName) : "",
-      initiative: toInt(
+      initiative: sataInt(
         (base.power && base.power.initiative) ||
           pickInputById(html, "base.power.initiative", "0"),
-        0,
       ),
       externalUrl: url,
       status: [
@@ -3501,9 +3503,8 @@ function getDataSata(
         },
         {
           label: "性業値",
-          value: toInt(
+          value: sataInt(
             base.emotion || pickInputById(html, "base.emotion", "0"),
-            0,
           ),
           max: 13,
         },
@@ -4005,7 +4006,76 @@ function getSatasupeItemSections(satasupeData) {
   return out;
 }
 
+// キャラシUtl：未保存のフォームをURL取得なしで変換するバージョン付き入力。
+function processSatasupeDraft(formData) {
+  const input = formData.snapshot;
+  const invalid = () => {
+    throw new Error("サタスペの入力データ形式が不正です");
+  };
+  const isRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  if (!isRecord(input) || !isRecord(input.base) || JSON.stringify(input).length > 240000) invalid();
+  const value = (v) => {
+    if (v === null || v === undefined) return "";
+    if (typeof v !== "string" || v.length > 32000) invalid();
+    return v;
+  };
+  const object = (v) => {
+    if (v === null || v === undefined) return {};
+    if (!isRecord(v)) invalid();
+    return v;
+  };
+  const fields = (v, keys) => {
+    const obj = object(v);
+    return Object.fromEntries(keys.map((key) => [key, value(obj[key])]));
+  };
+  const values = (v, keys) => {
+    const obj = object(v);
+    return Object.fromEntries(keys.map((key) => [key, fields(obj[key], ["value"])]));
+  };
+  const rows = (v, map, max = 200) => {
+    if (v === null || v === undefined) return [];
+    if (!Array.isArray(v) || v.length > max) invalid();
+    return v.map(map);
+  };
+
+  // 入力されたシートのうち、変換に関係する項目だけを許可する。
+  const sourceBase = input.base;
+  const base = {
+    ...fields(sourceBase, ["name", "player", "nameKana", "age", "sex", "homeland", "style", "surface", "team", "likes", "dislikes", "favorites", "langueges", "emotion", "memo"]),
+    abl: values(sourceBase.abl, ["crime", "life", "love", "culture", "combat"]),
+    gift: values(sourceBase.gift, ["body", "mind"]),
+    power: fields(sourceBase.power, ["initiative", "attack", "destroy"]),
+  };
+  const karmaKeys = ["name", "use", "target", "judge", "effect"];
+  const snapshot = {
+    base,
+    home: fields(input.home, ["place", "comfortable", "security"]),
+    cond: values(input.cond, ["body", "mental", "wallet"]),
+    hobbyLabels: rows(input.hobbies, (v) => value(v).trim(), 36).filter(Boolean),
+    weapons: rows(input.weapons, (v) => fields(v, ["name", "aim", "damage", "range", "notes", "place"])),
+    outfits: rows(input.outfits, (v) => fields(v, ["name", "use", "effect", "notes", "place"])),
+    vehicles: rows(input.vehicles, (v) => fields(v, ["name", "speed", "frame", "burden", "notes", "place"])),
+    karma: rows(input.karma, (v) => {
+      const row = object(v);
+      return { name: value(row.name), talent: fields(row.talent, karmaKeys), price: fields(row.price, karmaKeys) };
+    }),
+  };
+  // 任意URLの取得やパスワードの受理はしない。未登録なら外部URLを省略する。
+  const key = value(formData.sheetKey);
+  if (key && !/^[a-zA-Z0-9_-]{1,200}$/.test(key)) invalid();
+  const url = key ? "https://character-sheets.appspot.com/satasupe/edit.html?key=" + encodeURIComponent(key) : undefined;
+  const character = getDataSata("", url, "", [true, true], "", snapshot, base.player.trim());
+  return {
+    message: "駒データを生成しました",
+    out: JSON.stringify(character),
+    eff: [[1, 2]],
+    itemLimits: getSatasupeItemLimits(snapshot),
+    itemSections: getSatasupeItemSections(snapshot),
+  };
+}
+
 async function processSheetData(formData) {
+  if (formData && formData.mode === "satasupe-draft-v1") return processSatasupeDraft(formData);
   const url = formData.sheet;
   const img = formData.img;
   const plName = String(formData.plName || "").trim();
@@ -4181,6 +4251,7 @@ async function handler(req, res) {
       res.end(
         JSON.stringify({
           message: "koma-maker API is running. Use POST with JSON body.",
+          modes: ["satasupe-draft-v1"],
         }),
       );
       return;
@@ -4198,6 +4269,7 @@ async function handler(req, res) {
         ? JSON.parse(req.body || "{}")
         : req.body || {};
 
+    if (body.mode === "satasupe-draft-v1") res.setHeader("Cache-Control", "no-store");
     const result = await processSheetData(body);
     res.statusCode = 200;
     res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -4239,6 +4311,7 @@ exports.handler = async (event) => {
       headers: corsHeaders,
       body: JSON.stringify({
         message: "koma-maker API is running. Use POST with JSON body.",
+        modes: ["satasupe-draft-v1"],
       }),
     };
   }
@@ -4255,7 +4328,7 @@ exports.handler = async (event) => {
     const result = await processSheetData(body);
     return {
       statusCode: 200,
-      headers: corsHeaders,
+      headers: body.mode === "satasupe-draft-v1" ? { ...corsHeaders, "Cache-Control": "no-store" } : corsHeaders,
       body: JSON.stringify(result),
     };
   } catch (error) {
