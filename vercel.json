@@ -6,6 +6,15 @@
   "functions": {
     "api/shinjuku-page.js": { "includeFiles": "shinjuku_crawler.html" }
   },
+  "headers": [
+    {
+      "source": "/data/satasupe-random-tables.json",
+      "headers": [
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    }
+  ],
   "redirects": [
     { "source": "/shinjuku_crawler.html", "destination": "/shinjuku_crawler", "permanent": false },
     { "source": "/shinjuku", "destination": "/shinjuku_crawler", "permanent": false },

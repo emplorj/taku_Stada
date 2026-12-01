@@ -24,6 +24,11 @@ function rollD66() {
 }
 
 // 文字列処理ヘルパー: "読み（漢字）" -> <ruby>漢字<rt>読み</rt></ruby>
+function escapeSharedTableText(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[ch]);
+}
 function parseRuby(text) {
   if (!text) return "";
   // 例: "ウー（呉）" -> group1:ウー, group2:呉
@@ -31,9 +36,9 @@ function parseRuby(text) {
   if (match) {
     const reading = match[1];
     const kanji = match[2];
-    return `<ruby>${kanji}<rt>${reading}</rt></ruby>`;
+    return `<ruby>${escapeSharedTableText(kanji)}<rt>${escapeSharedTableText(reading)}</rt></ruby>`;
   }
-  return text;
+  return escapeSharedTableText(text);
 }
 
 // 名前パーツ結合
@@ -78,7 +83,25 @@ function rollAll() {
 }
 
 // 任意項目一括 (各種ランダム決定)
+function showSharedRandomTableStatus(message) {
+  const status = document.getElementById("shared-random-tables-status");
+  if (status) {
+    status.hidden = !message;
+    status.textContent = message;
+  }
+}
+function withSharedRandomTables(action) {
+  showSharedRandomTableStatus("共通のランダム表を読み込み中…");
+  return loadSharedRandomTables().then(() => {
+    showSharedRandomTableStatus("");
+    return action();
+  }).catch(() => {
+    showSharedRandomTableStatus("共通のランダム表を読み込めませんでした。もう一度振ってください。");
+  });
+}
+
 function rollOptionalAll() {
+  if (!sharedRandomTablesReady) return withSharedRandomTables(rollOptionalAll);
   rollProfileAll();
   rollOrigin(); // 出自（これの中で名前も決定される）
   rollNickname();
@@ -659,6 +682,7 @@ function showAvailableItems() {
 
 // --- プロフィール ---
 function rollProfileAll() {
+  if (!sharedRandomTablesReady) return withSharedRandomTables(rollProfileAll);
   rollSex();
   rollAge();
   rollHometown();
@@ -685,6 +709,7 @@ function rollSex() {
 }
 
 function rollAge() {
+  if (!sharedRandomTablesReady) return withSharedRandomTables(rollAge);
   const r = roll1d6();
   if (typeof AGE_CHART === "undefined") return;
   const data = AGE_CHART[r - 1];
@@ -704,6 +729,7 @@ function getHometownRecursive() {
   return "特殊人名表で決定 (故郷は再決定)";
 }
 function rollHometown() {
+  if (!sharedRandomTablesReady) return withSharedRandomTables(rollHometown);
   document.getElementById("res-hometown").value = getHometownRecursive();
 }
 
@@ -802,6 +828,7 @@ function getGivenNameRaw(region) {
 }
 
 function rollNameOnly() {
+  if (!sharedRandomTablesReady) return withSharedRandomTables(rollNameOnly);
   const famRegion = document.getElementById("family-region-select").value;
   const givenRegion = document.getElementById("given-region-select").value;
 
@@ -825,6 +852,7 @@ function rollNameOnly() {
 
 // --- 出自 (修正版: 故郷を参照してプルダウンを操作) ---
 function rollOrigin() {
+  if (!sharedRandomTablesReady) return withSharedRandomTables(rollOrigin);
   const dice = roll1d6();
   let msg = "";
 
@@ -893,17 +921,19 @@ function rollOrigin() {
 
 // --- 通り名 ---
 function rollNickname() {
+  if (!sharedRandomTablesReady) return withSharedRandomTables(rollNickname);
   const k1 = rollD66Comb();
   const k2 = rollD66Comb();
   const n1 = NICKNAME_TABLE_1[k1] || "？？の";
   const n2 = NICKNAME_TABLE_2[k2] || "？？";
   // HTML装飾付きで出力
-  const html = `<span class="nickname-part">${n1}</span><span class="nickname-part">${n2}</span>`;
+  const html = `<span class="nickname-part">${escapeSharedTableText(n1)}</span><span class="nickname-part">${escapeSharedTableText(n2)}</span>`;
   document.getElementById("res-nickname").innerHTML = html;
 }
 
 // --- 好嫌 ---
 function rollLikesAll() {
+  if (!sharedRandomTablesReady) return withSharedRandomTables(rollLikesAll);
   function getItem() {
     const row = rollD66Comb();
     const col = roll1d6();
@@ -925,6 +955,7 @@ function rollLikesAll() {
 }
 
 function rollLikeOnly() {
+  if (!sharedRandomTablesReady) return withSharedRandomTables(rollLikeOnly);
   const row = rollD66Comb();
   const col = roll1d6();
   let idx = 0;
@@ -934,6 +965,7 @@ function rollLikeOnly() {
 }
 
 function rollDislikeOnly() {
+  if (!sharedRandomTablesReady) return withSharedRandomTables(rollDislikeOnly);
   const row = rollD66Comb();
   const col = roll1d6();
   let idx = 0;
@@ -950,6 +982,7 @@ function rollAppearanceAll() {
 
 // 外見のみ
 function rollAppearanceOnly() {
+  if (!sharedRandomTablesReady) return withSharedRandomTables(rollAppearanceOnly);
   const k = rollD66Comb();
   const app = APPEARANCE_TABLE[k] || "凡俗";
   document.getElementById("res-appearance").value = app;
@@ -960,6 +993,7 @@ function rollAppearanceOnly() {
 
 // 特徴のみ
 function rollFeatureOnly() {
+  if (!sharedRandomTablesReady) return withSharedRandomTables(rollFeatureOnly);
   // 既に外見が決まっていればそのキーを使う。なければランダムに外見キーを決める
   let k = document.getElementById("res-appearance").dataset.key;
 
@@ -979,6 +1013,7 @@ function rollFeatureOnly() {
 
 // 両方
 function rollAppearanceAndFeature() {
+  if (!sharedRandomTablesReady) return withSharedRandomTables(rollAppearanceAndFeature);
   const k = rollD66Comb(); // D66組み合わせ (例: "11", "12")
 
   // 1. 外見
@@ -996,6 +1031,7 @@ function rollAppearanceAndFeature() {
 
 // --- チーム名 ---
 function rollTeamName() {
+  if (!sharedRandomTablesReady) return withSharedRandomTables(rollTeamName);
   // ヘルパー
   function getRandom(obj) {
     if (!obj) return "??";
@@ -1018,7 +1054,7 @@ function rollTeamName() {
   // HTMLとして出力してCSSで間隔調整
   document.getElementById(
     "res-teamname"
-  ).innerHTML = `<span class="team-part">${wordMain}</span><span class="team-part">${wordSub}</span><span class="team-part">${wordOrg}</span>`;
+  ).innerHTML = `<span class="team-part">${escapeSharedTableText(wordMain)}</span><span class="team-part">${escapeSharedTableText(wordSub)}</span><span class="team-part">${escapeSharedTableText(wordOrg)}</span>`;
 }
 // ==========================================================================
 // 8. スクショモード (モーダル制御)
@@ -1065,4 +1101,5 @@ window.onload = function () {
   updateLanguage();
   showAvailableItems();
   renderHobbyTable();
+  void loadSharedRandomTables().catch(() => {});
 };
