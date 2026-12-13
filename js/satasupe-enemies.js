@@ -621,7 +621,25 @@
     return t ? `【${t}】` : "";
   }
 
+  const NO_CULTURE = "－";
+
+  function isNoCulture(value) {
+    return typeof value === "string" && /^[-−]$/.test(value.trim().normalize("NFKC"));
+  }
+
+  function parseCultureInput(value, fallback) {
+    const raw = String(value ?? "").trim().normalize("NFKC");
+    if (isNoCulture(raw)) return NO_CULTURE;
+    if (!raw) return "";
+    return /^-?\d+$/.test(raw) && Number.isSafeInteger(Number(raw)) ? Number(raw) : fallback;
+  }
+
+  function formatCulture(value) {
+    return isNoCulture(value) ? NO_CULTURE : String(toInt(value, 1));
+  }
+
   function getLanguagePresetByCulture(cultureRaw) {
+    if (isNoCulture(cultureRaw)) return "";
     const c = toInt(cultureRaw, 1);
     const idx = Math.max(
       0,
@@ -779,7 +797,7 @@
   function calcHobbyBaseCount(sheet) {
     const ability = (sheet && sheet.ability) || {};
     const life = toInt(ability.life, 1);
-    const culture = toInt(ability.culture, 1);
+    const culture = isNoCulture(ability.culture) ? 0 : toInt(ability.culture, 1);
     return Math.max(1, Math.ceil((life + culture) / 2));
   }
 
@@ -1814,7 +1832,9 @@
         node.value = normalizeSexValue(v);
         return;
       }
-      node.value = v == null ? "" : String(v);
+      node.value = path === "ability.culture" && isNoCulture(v)
+        ? NO_CULTURE
+        : (v == null ? "" : String(v));
     });
     if (el.fieldAuthor) {
       el.fieldAuthor.value = String(sheet.author || "");
@@ -1839,6 +1859,7 @@
       if (!path) return;
       let v = node.value;
       if (path === "base.sex") v = normalizeSexValue(v);
+      if (path === "ability.culture") v = parseCultureInput(v, sheet.ability?.culture);
       if (node.type === "number" && v !== "") {
         v = Number(v);
         if (ZERO_FLOOR_FIELDS.has(path) && Number.isFinite(v))
@@ -2129,7 +2150,7 @@
 
     const combatPowerTotal = toInt(ability.powerInit, 1) + toInt(ability.powerAtk, 1) + toInt(ability.powerDes, 1);
     const abilityItems = [
-      ["犯罪", ability.crime], ["生活", ability.life], ["恋愛", ability.love], ["教養", ability.culture], ["戦闘", ability.combat],
+      ["犯罪", ability.crime], ["生活", ability.life], ["恋愛", ability.love], ["教養", isNoCulture(ability.culture) ? NO_CULTURE : ability.culture], ["戦闘", ability.combat],
       ["肉体", ability.body], ["精神", ability.mind],
       ["戦闘力", combatPowerTotal], ["反応力", ability.powerInit], ["攻撃力", ability.powerAtk], ["破壊力", ability.powerDes],
       ["性業値", meta.karmaValue], ["宝物", meta.garbageTable || "-"], ["経験換算", meta.expConv || 0],
@@ -2544,7 +2565,7 @@
       normalizeText(meta.languages)
         ? `言語：${normalizeText(meta.languages)}`
         : "",
-      `【犯罪】${toInt(ability.crime, 1)}【生活】${toInt(ability.life, 1)}【恋愛】${toInt(ability.love, 1)}【教養】${toInt(ability.culture, 1)}【戦闘】${toInt(ability.combat, 1)}`,
+      `【犯罪】${toInt(ability.crime, 1)}【生活】${toInt(ability.life, 1)}【恋愛】${toInt(ability.love, 1)}【教養】${formatCulture(ability.culture)}【戦闘】${toInt(ability.combat, 1)}`,
       `【肉体】${toInt(ability.body, 1)}【精神】${toInt(ability.mind, 1)}`,
       `【性業値】${toInt(meta.karmaValue, 7)}`,
       `【反応力】${toInt(ability.powerInit, 1)}【攻撃力】${toInt(ability.powerAtk, 1)}【破壊力】${toInt(ability.powerDes, 1)}`,
@@ -2583,7 +2604,9 @@
     commands.push(`({犯罪})R>=X[,1,13] 犯罪判定`);
     commands.push(`({生活})R>=X[,1,13] 生活判定`);
     commands.push(`({恋愛})R>=X[,1,13] 恋愛判定`);
-    commands.push(`({教養})R>=X[,1,13] 教養判定`);
+    if (!isNoCulture(sheet.ability?.culture)) {
+      commands.push(`({教養})R>=X[,1,13] 教養判定`);
+    }
     commands.push(`({戦闘})R>=X[,1,13] 戦闘判定`);
     commands.push(`({肉体})R>=X[,1,13] 肉体判定`);
     commands.push(`({精神})R>=X[,1,13] 精神判定`);
@@ -2721,7 +2744,7 @@
           { label: "犯罪", value: String(toInt(ability.crime, 1)) },
           { label: "生活", value: String(toInt(ability.life, 1)) },
           { label: "恋愛", value: String(toInt(ability.love, 1)) },
-          { label: "教養", value: String(toInt(ability.culture, 1)) },
+          { label: "教養", value: formatCulture(ability.culture) },
           { label: "戦闘", value: String(toInt(ability.combat, 1)) },
           { label: "肉体", value: String(toInt(ability.body, 1)) },
           { label: "精神", value: String(toInt(ability.mind, 1)) },
@@ -2802,6 +2825,10 @@
     const map = {};
     (Array.isArray(params) ? params : []).forEach((p) => {
       const label = normalizeText(p && p.label);
+      if (label === "教養" && isNoCulture(p?.value)) {
+        map[label] = NO_CULTURE;
+        return;
+      }
       const n = Number(p && p.value);
       if (!label || !Number.isFinite(n)) return;
       map[label] = Math.trunc(n);
@@ -2888,7 +2915,9 @@
     next.ability.crime = toInt(p["犯罪"], next.ability.crime);
     next.ability.life = toInt(p["生活"], next.ability.life);
     next.ability.love = toInt(p["恋愛"], next.ability.love);
-    next.ability.culture = toInt(p["教養"], next.ability.culture);
+    next.ability.culture = isNoCulture(p["教養"])
+      ? NO_CULTURE
+      : toInt(p["教養"], next.ability.culture);
     next.ability.combat = toInt(p["戦闘"], next.ability.combat);
     next.ability.body = toInt(p["肉体"], next.ability.body);
     next.ability.mind = toInt(p["精神"], next.ability.mind);
@@ -3208,7 +3237,10 @@
         const field = target.getAttribute("data-field");
         if (!field) return;
         let v = target.value;
-        if (target instanceof HTMLInputElement && target.type === "checkbox") {
+        if (field === "ability.culture") {
+          v = parseCultureInput(v, undefined);
+          if (v === undefined) return;
+        } else if (target instanceof HTMLInputElement && target.type === "checkbox") {
           v = target.checked;
         } else if (
           target instanceof HTMLInputElement &&
