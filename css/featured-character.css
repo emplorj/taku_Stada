@@ -176,6 +176,50 @@
   font-family: "Cinzel", serif; /* 指定のフォント */
   z-index: 1; /* タグより手前に来るように */
 }
+.member-card > button.character-appearance-count {
+  border: 0;
+  min-height: 32px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.member-card > button.character-appearance-count:focus-visible {
+  outline: 3px solid #eed18d;
+  outline-offset: 3px;
+}
+.character-history-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(480px, calc(100dvh - 24px));
+  padding: 14px;
+  border: 1px solid #8299ba88;
+  border-radius: 10px;
+  background: #14213c;
+  color: #eef2fa;
+  box-shadow: 0 8px 30px #0006;
+  font-family: inherit;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.character-history-header { display: flex; align-items: start; gap: 10px; }
+.character-history-header h3 { flex: 1; min-width: 0; margin: 3px 0 10px; color: #f5e0ac; font: inherit; font-weight: 600; overflow-wrap: anywhere; }
+.character-history-close, .character-history-retry { border: 1px solid #8299ba66; border-radius: 6px; background: #263a5c; color: #eef2fa; font: inherit; cursor: pointer; }
+.character-history-close { flex: 0 0 36px; width: 36px; min-height: 36px; font-size: 22px; }
+.character-history-retry { min-height: 44px; padding: 6px 12px; }
+.character-history-popover button:focus-visible, .character-history-popover a:focus-visible { outline: 3px solid #eed18d; outline-offset: 2px; }
+.character-history-status { margin: 8px 0; font-size: .9rem; }
+.character-history-list { list-style: none; margin: 0; padding: 0; }
+.character-history-list li { padding: 10px 0; border-top: 1px solid #ffffff26; overflow-wrap: anywhere; }
+.character-history-date, .character-history-list small { display: block; color: #b9c8df; font-size: .8rem; }
+.character-history-list strong { display: block; margin-top: 4px; font-size: .9rem; line-height: 1.6; }
+.character-history-links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }
+.character-history-links a { display: inline-flex; align-items: center; min-height: 36px; color: #bcd7ff; font-size: .85rem; text-underline-offset: 3px; }
+@media (pointer: coarse) {
+  .member-card > button.character-appearance-count, .character-history-close { min-height: 44px; }
+  .character-history-links a { min-height: 44px; }
+}
 /* 登場回数に応じた色の設定 */
 .character-appearance-count[data-count-tier="1"],
 #coappearances .co-svg-edge[data-count-tier="1"] {

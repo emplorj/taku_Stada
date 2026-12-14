@@ -1313,10 +1313,6 @@ function quoteSpotlightHtml(value) {
     image.closest(".character-card__visual")?.classList.add("is-image-ready");
     if (!image.matches(".character-card__portrait-window img")) return;
     if (image.naturalWidth / image.naturalHeight >= 0.72) image.dataset.listPortraitFraming = "bust";
-    const card = image.closest("[data-character-id]");
-    const character = state.characters.find(item => item.id === card?.dataset.characterId);
-    const variant = character?.variants[Number(card?.dataset.cardVariantIndex)];
-    if (variant) image.style.setProperty("--card-portrait-list-scale", listPortraitScaleFor(image, portraitScaleOf(variant)).toFixed(3));
   }
 
   function loadCatalogCardImages(card) {

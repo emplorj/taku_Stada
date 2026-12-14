@@ -107,6 +107,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const uploadArea = document.getElementById("upload-area");
   const uploadSection = document.querySelector(".upload-section");
   const playerArea = document.getElementById("player-area");
+  const playerLoading = document.getElementById("player-loading");
+  const playerLoadingDetail = document.getElementById("player-loading-detail");
   const screenFrame = document.querySelector(".screen-frame"); // クリック用＆背景変更用
 
   const logTextInput = document.getElementById("log-text-input");
@@ -247,7 +249,21 @@ document.addEventListener("DOMContentLoaded", () => {
   // 起動時に読み込み
   loadCharacterData();
 
-  function setArchiveStatus() {}
+  function setArchiveStatus(message = "", isError = false) {
+    if (!archiveStatus) return;
+    archiveStatus.textContent = message;
+    archiveStatus.hidden = !message;
+    archiveStatus.dataset.state = isError ? "error" : "loading";
+    if (playerLoading && !playerLoading.hidden) playerLoadingDetail.textContent = message;
+  }
+
+  function showPlayerLoading(loading) {
+    if (!playerLoading) return;
+    playerLoading.hidden = !loading;
+    document.getElementById("player-tab-content").setAttribute("aria-busy", String(loading));
+    uploadArea.style.display = loading || fullLogData.length ? "none" : "flex";
+    playerArea.style.display = !loading && fullLogData.length ? "block" : "none";
+  }
 
   function toggleArchiveLoadingOverlay(isVisible) {}
 
@@ -540,8 +556,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function loadArchiveLogFromFolder(folderUrl) {
+    showPlayerLoading(true);
     try {
-      setArchiveStatus("ログを取得中...", false);
+      setArchiveStatus("ログを取得しています…", false);
       if (btnLoadArchive) btnLoadArchive.disabled = true;
       const resolveResponse = await fetch(
         `${GAS_WEB_APP_URL}?action=resolveLogHtml&url=${encodeURIComponent(
@@ -580,6 +597,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       const htmlContent = htmlText;
 
+      setArchiveStatus("ログの表示を準備しています…", false);
       fullLogData = window.fullLogData = parseCcfoliaLog(htmlContent);
       if (fullLogData.length > 0) {
         logLoadMode = "html";
@@ -601,6 +619,7 @@ document.addEventListener("DOMContentLoaded", () => {
         true,
       );
     } finally {
+      showPlayerLoading(false);
       if (btnLoadArchive) btnLoadArchive.disabled = false;
     }
   }
@@ -2103,11 +2122,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // URLパラメータからの読み込み
   const urlParams = new URLSearchParams(window.location.search);
-  const paramSceneId = urlParams.get("scene");
-
-  if (paramSceneId) {
-    loadSceneFromGAS(paramSceneId);
-  }
+  const initialSource = window.TakuLogPlayerLinks.initialSource(window.location.search);
+  if (initialSource?.type === "scene") loadSceneFromGAS(initialSource.id);
+  else if (initialSource?.type === "archive") {
+    archiveSelectedFolderUrl = initialSource.url;
+    loadArchiveLogFromFolder(initialSource.url);
+  } else if (urlParams.has("log")) setArchiveStatus("ログURLを確認してください。", true);
 
   async function loadSceneFromGAS(sid) {
     try {

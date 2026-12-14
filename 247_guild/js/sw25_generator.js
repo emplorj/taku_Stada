@@ -10580,13 +10580,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const count = parseInt(growthCountInput.value, 10) || 0;
     if (count === 0) {
       calculateGrowthSummary();
-      updateGrowthExportButtons();
       return;
     }
     for (let i = 0; i < count; i++)
       displayGrowthResult(rollSingleGrowth(), rollSingleGrowth());
-    applyPriorityToAllRows();
-    updateGrowthExportButtons();
+    if (usePriorityCheck.checked) applyPriorityToAllRows();
+    else updateGrowthExportButtons();
   }
 
   function displayGrowthResult(stat1, stat2) {
@@ -10628,7 +10627,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (otherButton) otherButton.classList.add("unselected");
     updateGrowthRow(row);
     calculateGrowthSummary();
-    updateGrowthExportButtons();
   }
 
   function applyPriorityToAllRows() {

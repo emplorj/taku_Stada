@@ -8,7 +8,6 @@ const CHARACTER_CSV_URL =
 const SWINFO_CSV_URL =
   "https://docs.google.com/spreadsheets/d/e/2PACX-1vQhgIEZ9Z_LX8WIuXqb-95vBhYp5-lorvN7EByIaX9krIk1pHUC-253fRW3kFcLeB2nF4MIuvSnOT_H/pub?gid=1134936986&single=true&output=csv";
 const CHARACTER_CSV_PROXY_BUILDERS = [
-  (url) => `https://corsproxy.io/?${encodeURIComponent(url)}`,
   (url) => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
 ];
 
@@ -62,7 +61,7 @@ function getCharacterNameClass(name) {
 }
 
 // キャラクターカードを生成してHTML要素を作成する関数
-function createMainPageCharacterCard(character) {
+function createMainPageCharacterCard(character, { catalogCsv = "" } = {}) {
   const card = document.createElement("div");
   card.className = "member-card";
 
@@ -105,7 +104,7 @@ function createMainPageCharacterCard(character) {
     } else if (count >= 2) {
       tier = "2";
     }
-    appearanceCountHtml = `<div class="character-appearance-count" data-count-tier="${tier}">${count}回</div>`;
+    appearanceCountHtml = `<button type="button" class="character-appearance-count" data-count-tier="${tier}" aria-haspopup="dialog" aria-expanded="false">${count}回</button>`;
   }
 
   // 冒険者レベル表示のHTML
@@ -180,7 +179,41 @@ function createMainPageCharacterCard(character) {
         <p class="character-quote member-desc" style="position: relative; z-index: 1;">${quoteHtml}</p>
         <p class="pl-name" style="position: relative; z-index: 1;">PL: ${character.pl}</p>
     `;
+  const badge = card.querySelector("button.character-appearance-count");
+  if (badge) {
+    badge.setAttribute("aria-label", `${character.pcName}の参加履歴を見る（${count}回）`);
+    badge.setAttribute("title", "参加したシナリオを見る");
+    bindAppearanceHistory(badge, character, catalogCsv);
+  }
+  card.dataset.characterId = character.characterId || "";
   return card;
+}
+
+let appearanceHistoryRequest, appearanceHistoryModule;
+function getAppearanceHistoryModule() {
+  if (!appearanceHistoryRequest) appearanceHistoryRequest = import("./featured-character-history.js").then(module => {
+    appearanceHistoryModule = module; return module;
+  }).catch(error => { appearanceHistoryRequest = null; throw error; });
+  return appearanceHistoryRequest;
+}
+function bindAppearanceHistory(badge, character, catalogCsv) {
+  let timer, hovering = false;
+  const options = { catalogCsv };
+  const failed = () => { badge.title = "履歴を読み込めませんでした。もう一度お試しください。"; };
+  badge.addEventListener("pointerenter", event => {
+    if (event.pointerType !== "mouse") return;
+    hovering = true;
+    timer = setTimeout(() => getAppearanceHistoryModule().then(module => {
+      if (hovering && badge.isConnected) module.showHistory(badge, character, options);
+    }).catch(failed), 150);
+  });
+  badge.addEventListener("pointerleave", () => {
+    hovering = false; clearTimeout(timer); appearanceHistoryModule?.leaveHistory(badge);
+  });
+  badge.addEventListener("click", () => {
+    clearTimeout(timer);
+    getAppearanceHistoryModule().then(module => module.toggleHistory(badge, character, options)).catch(failed);
+  });
 }
 
 // ヘッダー行を特定し、データをオブジェクトの配列に変換する共通関数
@@ -237,6 +270,19 @@ document.addEventListener("DOMContentLoaded", async function () {
 });
 
 // トップページ用のキャラクター表示関数
+// ユニヴァースの静的CSVフォールバックからも、取得中の名鑑を参照できるようにする。
+function loadFeaturedCatalogCsv() {
+  if (!window.takuFeaturedCatalogCsv) {
+    window.takuFeaturedCatalogCsv = fetchCsvWithFallback(CHARACTER_CSV_URL)
+      .then(response => response.text())
+      .catch(error => {
+        window.takuFeaturedCatalogCsv = null;
+        throw error;
+      });
+  }
+  return window.takuFeaturedCatalogCsv;
+}
+
 async function loadAndDisplayTopPageCharacters(containerSelector) {
   const container = document.querySelector(containerSelector);
   if (!container) return;
@@ -244,10 +290,7 @@ async function loadAndDisplayTopPageCharacters(containerSelector) {
     '<p style="text-align: center; width: 100%;">キャラクター情報を読み込んでいます...</p>';
 
   try {
-    const response = await fetchCsvWithFallback(CHARACTER_CSV_URL);
-    if (!response.ok)
-      throw new Error(`CSVの取得に失敗: ${response.statusText}`);
-    const csvText = await response.text();
+    const csvText = await loadFeaturedCatalogCsv();
 
     const { getIndex, dataRows } = parseCsvWithDynamicHeader(csvText, "PC名");
 
@@ -266,6 +309,7 @@ async function loadAndDisplayTopPageCharacters(containerSelector) {
         else if (rawGender === "FALSE") genderDisplay = "女";
 
         return {
+          characterId: row[getIndex("ID")] ? "pc:" + String(row[getIndex("ID")]).trim() : "",
           pcName: pcName,
           pl: row[getIndex("PL")] ? row[getIndex("PL")].trim() : "PL不明",
           gender: genderDisplay,
@@ -303,7 +347,7 @@ async function loadAndDisplayTopPageCharacters(containerSelector) {
 
     container.innerHTML = "";
     selected.forEach((char) =>
-      container.appendChild(createMainPageCharacterCard(char)),
+      container.appendChild(createMainPageCharacterCard(char, { catalogCsv: csvText })),
     );
   } catch (error) {
     console.error("トップページキャラクター機能でエラー:", error);
@@ -320,16 +364,15 @@ async function loadAndDisplayGuildCharacters(containerSelector) {
     '<p style="text-align: center; width: 100%;">キャラクター情報を読み込んでいます...</p>';
 
   try {
-    const [charNameResponse, swInfoResponse] = await Promise.all([
-      fetchCsvWithFallback(CHARACTER_CSV_URL),
+    const [charNameCsvText, swInfoResponse] = await Promise.all([
+      loadFeaturedCatalogCsv(),
       fetchCsvWithFallback(SWINFO_CSV_URL),
     ]);
 
-    if (!charNameResponse.ok || !swInfoResponse.ok) {
+    if (!swInfoResponse.ok) {
       throw new Error("CSVファイルの片方または両方の取得に失敗しました。");
     }
 
-    const charNameCsvText = await charNameResponse.text();
     const swInfoCsvText = await swInfoResponse.text();
 
     const charDetailsMap = new Map();
@@ -380,6 +423,7 @@ async function loadAndDisplayGuildCharacters(containerSelector) {
         };
 
         return {
+          characterId: id ? "pc:" + id : "",
           pcName: pcName,
           pl: row[getSwIndex("PL")] ? row[getSwIndex("PL")].trim() : "PL不明",
           race: row[getSwIndex("種族")] ? row[getSwIndex("種族")].trim() : "",
@@ -413,7 +457,7 @@ async function loadAndDisplayGuildCharacters(containerSelector) {
 
     container.innerHTML = "";
     selected.forEach((char) =>
-      container.appendChild(createMainPageCharacterCard(char)),
+      container.appendChild(createMainPageCharacterCard(char, { catalogCsv: charNameCsvText })),
     );
   } catch (error) {
     console.error("ギルドページキャラクター機能でエラー:", error);
@@ -423,16 +467,16 @@ async function loadAndDisplayGuildCharacters(containerSelector) {
 }
 
 async function fetchCsvWithFallback(url) {
-  const candidates = CHARACTER_CSV_PROXY_BUILDERS.map((build) => build(url));
-  candidates.push(url);
+  const candidates = [url, ...CHARACTER_CSV_PROXY_BUILDERS.map((build) => build(url))];
   let lastError = null;
   for (const candidate of candidates) {
     try {
-      const response = await fetch(candidate);
+      const response = await fetch(candidate, { signal: AbortSignal.timeout(8000) });
       if (!response.ok) {
         console.warn(`CSV取得失敗: ${candidate} (HTTP ${response.status})`);
         continue;
       }
+      if (/text\/html/i.test(response.headers.get("content-type") || "")) continue;
       return response;
     } catch (error) {
       lastError = error;

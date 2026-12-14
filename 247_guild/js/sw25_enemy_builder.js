@@ -1243,14 +1243,14 @@ function initializeSw25EnemyBuilder() {
     updateOutput();
   }
 
-  function syncRaceFeatureUi({ apply = true } = {}) {
+  function syncRaceFeatureUi({ apply = true, deferOutput = false } = {}) {
     const isHumanoid = fields.taxa.value.trim() === "人族";
     if (fields.raceField) fields.raceField.hidden = !isHumanoid;
     if (!isHumanoid) {
       removeAutoRaceAbilities();
       if (!fields.abilities.children.length) addAbility();
       updateAbilityOrderButtons();
-      updateOutput();
+      if (!deferOutput) updateOutput();
       return;
     }
     populateRaceOptions();
@@ -1330,8 +1330,7 @@ function initializeSw25EnemyBuilder() {
     fields.corePartsList.innerHTML = ["なし", ...items].map((item) => `<option value="${escapeHtml(item)}"></option>`).join("");
   }
 
-  function abilityPartChoices() {
-    const parts = readParts();
+  function abilityPartChoices(parts = readParts()) {
     if (parts.length <= 1) return [{ value: "全身", label: "全身", heading: "全身" }];
     const namedParts = parts.map((part, index) => {
       const ordinal = `${index + 1}部位目`;
@@ -1360,13 +1359,14 @@ function initializeSw25EnemyBuilder() {
     return [{ value: "全身", label: "全身", heading: "全身" }, ...grouped];
   }
 
-  function abilityPartOptions(selected = "全身") {
-    return abilityPartChoices().map((part) => `<option value="${escapeHtml(part.value)}"${part.value === selected ? " selected" : ""}>${escapeHtml(part.label)}</option>`).join("");
+  function abilityPartOptions(selected = "全身", choices = abilityPartChoices()) {
+    return choices.map((part) => `<option value="${escapeHtml(part.value)}"${part.value === selected ? " selected" : ""}>${escapeHtml(part.label)}</option>`).join("");
   }
 
   function syncAbilityPartOptions() {
-    const hasMultipleParts = readParts().length > 1;
-    const choices = abilityPartChoices();
+    const parts = readParts();
+    const hasMultipleParts = parts.length > 1;
+    const choices = abilityPartChoices(parts);
     fields.splitDuplicateParts.closest(".enemy-builder-split-parts-toggle").hidden = !hasMultipleParts;
     fields.abilities.querySelectorAll(".enemy-builder-ability-part").forEach((select) => {
       const selected = select.value || "全身";
@@ -1380,7 +1380,7 @@ function initializeSw25EnemyBuilder() {
           nextSelected = choices.find((choice) => choice.sourceName === sourceName)?.value || "全身";
         } else nextSelected = "全身";
       }
-      select.innerHTML = abilityPartOptions(selected);
+      select.innerHTML = abilityPartOptions(selected, choices);
       select.value = nextSelected;
       select.closest(".enemy-builder-ability-part-field").hidden = !hasMultipleParts;
       select.closest(".enemy-builder-ability-row-head").classList.toggle("is-single-part", !hasMultipleParts);
@@ -2184,7 +2184,7 @@ function initializeSw25EnemyBuilder() {
     updateOutput();
   }
 
-  function addAbility(template = null) {
+  function addAbility(template = null, { importChoices } = {}) {
     const item = template || { id: "custom", category: "passive", marker: "常", name: "", body: "能力本文を自由に入力" };
     abilityCounter += 1;
     const row = document.createElement("article");
@@ -2213,16 +2213,17 @@ function initializeSw25EnemyBuilder() {
         </div>
       </div>
       <div class="enemy-builder-ability-row-head">
-        <label class="enemy-builder-ability-part-field"><span>適用部位</span><select class="enemy-builder-ability-part" aria-label="適用部位">${abilityPartOptions()}</select></label>
+        <label class="enemy-builder-ability-part-field"><span>適用部位</span><select class="enemy-builder-ability-part" aria-label="適用部位">${abilityPartOptions("全身", importChoices)}</select></label>
       </div>
       <div class="enemy-builder-ability-editor">${abilityEditorHtml(item)}</div>`;
     fields.abilities.appendChild(row);
     syncAbilityContestFromTitle(row);
     syncAbilityContestVisibility(row);
     syncAbilityContestEditorAvailability(row);
-    syncAbilityPartOptions();
-    updateAbilityOrderButtons();
-    updateOutput();
+    if (!importChoices) {
+      syncAbilityPartOptions();
+      updateAbilityOrderButtons();
+    }
     return row;
   }
 
@@ -2237,12 +2238,12 @@ function initializeSw25EnemyBuilder() {
     if (!candidateMode && focus) row.querySelector(".enemy-builder-ability-title").focus();
   }
 
-  function readAbilities() {
+  function readAbilities(choices) {
     return Array.from(fields.abilities.querySelectorAll(".enemy-builder-ability-row")).map((row) => {
       const selectedMarkers = Array.from(row.querySelectorAll('.enemy-builder-marker-toggle[aria-pressed="true"]')).map((button) => button.dataset.marker);
       const heading = normalizeAbilityHeading(row.querySelector(".enemy-builder-ability-title").value, selectedMarkers);
       const partKey = row.querySelector(".enemy-builder-ability-part").value || "全身";
-      const part = abilityPartChoices().find((choice) => choice.value === partKey) || abilityPartChoices()[0];
+      const part = choices.find((choice) => choice.value === partKey) || choices[0];
       const item = { partKey: part.value, part: part.heading, markers: heading.markers, title: heading.title, body: row.querySelector(".enemy-builder-ability-body").value.trim() };
       if (row.dataset.templateId === "immunity") {
         const params = readAbilityParams(row, abilityTemplates.find((template) => template.id === "immunity"));
@@ -2279,15 +2280,21 @@ function initializeSw25EnemyBuilder() {
     if (item.body) lines.push(item.body);
   }
 
+  function readAbilityInputs() {
+    const parts = readParts();
+    const choices = abilityPartChoices(parts);
+    return { parts, choices, abilities: readAbilities(choices) };
+  }
+
   function buildAbilityDisclosureText() {
-    const abilities = readAbilities();
+    const { parts, choices, abilities } = readAbilityInputs();
     const lines = ["特殊能力"];
     if (!abilities.length) return lines.join("\n");
-    if (readParts().length <= 1) {
+    if (parts.length <= 1) {
       abilities.forEach((item) => appendDisclosureAbility(lines, item));
       return lines.join("\n");
     }
-    abilityPartChoices().forEach((part) => {
+    choices.forEach((part) => {
       const items = abilities.filter((item) => item.partKey === part.value);
       if (!items.length) return;
       if (part.value !== "全身") lines.push(`●${part.heading}`);
@@ -2296,10 +2303,9 @@ function initializeSw25EnemyBuilder() {
     return lines.join("\n");
   }
 
-  function buildSkillText() {
-    const abilities = readAbilities();
-    if (readParts().length <= 1) return abilities.map(abilityText).join("\n");
-    return abilityPartChoices().map((part) => {
+  function buildSkillText({ parts, choices, abilities }) {
+    if (parts.length <= 1) return abilities.map(abilityText).join("\n");
+    return choices.map((part) => {
       const items = abilities.filter((item) => item.partKey === part.value);
       if (!items.length) return "";
       const text = items.map(abilityText).join("\n");
@@ -2320,9 +2326,8 @@ function initializeSw25EnemyBuilder() {
     return icon;
   }
 
-  function updateAbilityPreview() {
+  function updateAbilityPreview({ parts, choices, abilities }) {
     if (!fields.abilityPreview) return;
-    const abilities = readAbilities();
     fields.abilityPreview.replaceChildren();
     if (!abilities.length) {
       const empty = document.createElement("p");
@@ -2332,9 +2337,9 @@ function initializeSw25EnemyBuilder() {
       return;
     }
 
-    const hasMultipleParts = readParts().length > 1;
+    const hasMultipleParts = parts.length > 1;
     const groups = hasMultipleParts
-      ? abilityPartChoices().map((part) => ({ part, items: abilities.filter((ability) => ability.partKey === part.value) })).filter((group) => group.items.length)
+      ? choices.map((part) => ({ part, items: abilities.filter((ability) => ability.partKey === part.value) })).filter((group) => group.items.length)
       : [{ part: null, items: abilities }];
 
     groups.forEach(({ part, items }) => {
@@ -2398,9 +2403,9 @@ function initializeSw25EnemyBuilder() {
     })).filter((item) => item.num || item.item);
   }
 
-  function buildYutoJson() {
+  function buildYutoJson(inputs) {
     const level = Math.max(1, toNumber(fields.level.value, 1));
-    const parts = readParts();
+    const { parts } = inputs;
     const loot = parseLoot();
     const knownTaxa = ["未分類", "蛮族", "動物", "植物", "アンデッド", "魔法生物", "魔動機", "幻獣", "妖精", "魔神", "人族", "神族", "その他"];
     const enteredTaxa = fields.taxa.value.trim() || "未分類";
@@ -2414,7 +2419,7 @@ function initializeSw25EnemyBuilder() {
       vitResistFix: fields.vitResistFix.value, mndResist: fields.mndResist.value,
       mndResistFix: fields.mndResistFix.value, statusNum: String(parts.length), partsNum: String(Math.max(1, toNumber(fields.partsTotal.value, parts.length))),
       parts: fields.partsBreakdown.value.trim(),
-      coreParts: fields.coreParts.value.trim(), skills: buildSkillText(),
+      coreParts: fields.coreParts.value.trim(), skills: buildSkillText(inputs),
       sheetDescriptionM: fields.description.value.trim(), description: fields.description.value.trim(),
       lootsNum: String(loot.length),
     };
@@ -2472,9 +2477,9 @@ function initializeSw25EnemyBuilder() {
     return `2d+${raw}`;
   }
 
-  function abilityCommandLines() {
+  function abilityCommandLines(abilities) {
     const blocks = [];
-    readAbilities().forEach((ability) => {
+    abilities.forEach((ability) => {
       if (ability.inlineEntries?.length) return;
       const parsed = parseAbilityContestTitle(ability.title);
       const hasActionMarker = ability.markers.some((marker) => marker !== "常");
@@ -2502,10 +2507,10 @@ function initializeSw25EnemyBuilder() {
     return blocks.flatMap((block, index) => index ? ["", ...block] : block);
   }
 
-  function buildCcfoliaJson() {
-    const yuto = buildYutoJson();
-    const parts = readParts();
-    const abilityCommands = abilityCommandLines();
+  function buildCcfoliaJson(inputs) {
+    const yuto = buildYutoJson(inputs);
+    const { parts, abilities } = inputs;
+    const abilityCommands = abilityCommandLines(abilities);
     const commandLines = [
       yuto.vitResist !== "" ? `${diceWithModifier(yuto.vitResist)} 生命抵抗力` : "",
       yuto.mndResist !== "" ? `${diceWithModifier(yuto.mndResist)} 精神抵抗力` : "",
@@ -2548,9 +2553,10 @@ function initializeSw25EnemyBuilder() {
   }
 
   function updateOutput() {
-    updateAbilityPreview();
+    const inputs = readAbilityInputs();
+    updateAbilityPreview(inputs);
     const format = fields.outputFormat.value;
-    fields.output.value = JSON.stringify(format === "ccfolia" ? buildCcfoliaJson() : buildYutoJson(), null, 2);
+    fields.output.value = JSON.stringify(format === "ccfolia" ? buildCcfoliaJson(inputs) : buildYutoJson(inputs), null, 2);
 
     const labels = {
       yuto: {
@@ -2653,10 +2659,9 @@ function initializeSw25EnemyBuilder() {
     fields.splitDuplicateParts.checked = false;
   }
 
-  function abilityPartKeyFromImport(partName) {
+  function abilityPartKeyFromImport(partName, choices) {
     const normalized = String(partName || "").normalize("NFKC").replace(/[\s　]+/g, "").trim();
     if (!normalized || normalized === "全身") return "全身";
-    const choices = abilityPartChoices();
     const exact = choices.find((choice) => [choice.sourceName, choice.heading, choice.label]
       .some((value) => String(value || "").normalize("NFKC").replace(/[\s　]+/g, "") === normalized));
     if (exact) return exact.value;
@@ -2667,9 +2672,9 @@ function initializeSw25EnemyBuilder() {
     return partial?.value || "全身";
   }
 
-  function addImportedAbility({ markers = ["常"], title = "", body = "", part = "全身" } = {}) {
+  function addImportedAbility({ markers = ["常"], title = "", body = "", part = "全身" } = {}, importChoices) {
     if (!title && !body) return null;
-    const row = addAbility();
+    const row = addAbility(null, { importChoices });
     row.dataset.templateId = "custom";
     setAbilityNameMode(row, "name", { focus: false });
     row.querySelectorAll(".enemy-builder-marker-toggle").forEach((button) => {
@@ -2680,7 +2685,7 @@ function initializeSw25EnemyBuilder() {
     syncAbilityContestFromTitle(row, { open: true });
     syncAbilityContestEditorAvailability(row);
     const partSelect = row.querySelector(".enemy-builder-ability-part");
-    if (partSelect) partSelect.value = abilityPartKeyFromImport(part);
+    if (partSelect) partSelect.value = abilityPartKeyFromImport(part, importChoices);
     return row;
   }
 
@@ -2736,7 +2741,8 @@ function initializeSw25EnemyBuilder() {
 
   function applyImportedAbilityRows(rows) {
     fields.abilities.innerHTML = "";
-    rows.forEach(addImportedAbility);
+    const importChoices = abilityPartChoices();
+    rows.forEach(item => addImportedAbility(item, importChoices));
     if (!fields.abilities.children.length) addAbility();
     updateAbilityOrderButtons();
   }
@@ -2794,10 +2800,9 @@ function initializeSw25EnemyBuilder() {
     }
     if (!fields.loot.children.length) fields.loot.appendChild(lootRow());
 
-    syncRaceFeatureUi({ apply: false });
+    syncRaceFeatureUi({ apply: false, deferOutput: true });
     updateCorePartsList();
     syncAbilityPartOptions();
-    updateOutput();
     return { kind: "yutorize", abilities: abilityRows.length, parts: partCount };
   }
 
@@ -2937,10 +2942,9 @@ function initializeSw25EnemyBuilder() {
     applyImportedAbilityRows(abilityRows);
     fields.loot.appendChild(lootRow());
 
-    syncRaceFeatureUi({ apply: false });
+    syncRaceFeatureUi({ apply: false, deferOutput: true });
     updateCorePartsList();
     syncAbilityPartOptions();
-    updateOutput();
     return { kind: "ccfolia", abilities: abilityRows.length, parts: indexedCount, hasFullSkillText };
   }
 
@@ -3048,12 +3052,12 @@ function initializeSw25EnemyBuilder() {
   fields.race?.addEventListener("change", () => { applyRaceFeatures(); applyEstimatedEnemyTraitsAndStats(); });
   fields.level.addEventListener("change", () => { if (fields.taxa.value.trim() === "人族") applyRaceFeatures(); applyEstimatedEnemyTraitsAndStats(); });
   fields.partCount.addEventListener("change", () => { syncPartCount(fields.partCount.value, true); applyEstimatedEnemyTraitsAndStats(); });
-  fields.partsManual.addEventListener("change", () => { syncPartsSummary(); updateOutput(); });
-  fields.splitDuplicateParts.addEventListener("change", () => { syncAbilityPartOptions(); updateOutput(); });
+  fields.partsManual.addEventListener("change", () => { syncPartsSummary(); });
+  fields.splitDuplicateParts.addEventListener("change", () => { syncAbilityPartOptions(); });
   fields.partsBreakdown.addEventListener("input", () => { updateCorePartsList(); syncAbilityPartOptions(); });
   fields.parts.addEventListener("click", (event) => {
     const button = event.target.closest(".enemy-builder-remove-part"); if (!button || fields.parts.children.length <= 1) return;
-    button.closest("tr").remove(); fields.partCount.value = fields.parts.children.length; syncPartsSummary(); updateOutput();
+    button.closest("tr").remove(); fields.partCount.value = fields.parts.children.length; syncPartsSummary();
   });
   fields.parts.addEventListener("input", (event) => {
     const input = event.target;

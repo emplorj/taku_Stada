@@ -6,7 +6,7 @@ const view={innerHTML:''}, palette={value:''};
 const field={value:'',type:'text',getAttribute:()=>'ability.culture'};
 const form={querySelectorAll:(s)=>s==='[data-field]'?[field]:[],querySelector:()=>null};
 const document={body:{classList:{contains:(name)=>name==='satasupe-enemies-page'}},getElementById:(id)=>({enemyEditorForm:form,enemyViewContent:view,enemyViewChatPaletteText:palette}[id]??null)};
-const window={location:{origin:'https://example.test',pathname:'/satasupe_enemies'},EnemiesShared:{getByPath:(o,path,d)=>path.split('.').reduce((v,k)=>v?.[k],o)??d,setByPath:(o,path,v)=>{const a=path.split('.');o[a[0]][a[1]]=v;}}};
+const window={EnemiesShared:globalThis.EnemiesShared,location:{origin:'https://example.test',pathname:'/satasupe_enemies'}};
 class HTMLInputElement {}
 class HTMLButtonElement {}
 class HTMLTextAreaElement {}
@@ -40,6 +40,7 @@ for(const value of ['－','-','−',' － ',1,4,undefined]){
 `;
 if(!code.includes('  void boot();'))throw Error('Unexpected baseline');
 const context={};
+vm.runInNewContext(fs.readFileSync('js/enemies-shared.js','utf8'),context);
 vm.runInNewContext(stub+code.replace('  void boot();',verify),context);
 if(context.verifiedCultureCases!==7)throw Error('Culture assertions did not execute');
 console.log('PASS — 7 culture variants, view/editor/Koma/palette/import/storage');

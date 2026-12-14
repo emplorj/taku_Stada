@@ -1,3 +1,18 @@
+const {
+  getShared: getEnemiesShared,
+  isPublicEnemy,
+  normalizeApiUrl,
+  getCreditLabel,
+  getMessage: message,
+  showEnemyToast: showToast,
+  showKomaJsonCopySuccessToast,
+  requestSaveAsSameNameAction,
+  escapeHtml,
+  writeClipboardText,
+  buildCopiedName,
+  nowIsoLocal,
+} = window.EnemiesShared || window.NechronicaShared;
+
 const state = {
   enemies: [],
   selectedId: null,
@@ -48,6 +63,14 @@ const RANGE_OPTIONS = [
 const NC_AUTHOR_STORAGE_KEY = "nechronicaEnemiesAuthor";
 const NC_API_STORAGE_KEY = "nechronicaEnemiesApiUrl";
 const NC_LAST_SELECTED_ID_KEY = "nechronicaEnemiesLastSelectedId";
+const {
+  getRememberedAuthor, rememberAuthor, getLastSelectedId, saveLastSelectedId,
+  getSharedEnemyIdFromUrl, shouldStartInViewMode, buildEnemyShareUrl, openEnemyViewById,
+} = getEnemiesShared().createEnemyPageHelpers({
+  authorKey: NC_AUTHOR_STORAGE_KEY,
+  selectedKey: NC_LAST_SELECTED_ID_KEY,
+  forbidSystem: true,
+});
 const NC_SUMMARY_LAYOUT_STORAGE_KEY = "nechronicaEnemiesSummaryLayoutV1";
 const DEFAULT_NECHRONICA_GAS_WEB_APP_URL =
   "https://script.google.com/macros/s/AKfycbxMR7f_pOi14SsAuKvu7YxKVBQZ69dn-TeQpMBxyYzo_pwZmICNZ06cSb8BKQYCM0GuGg/exec";
@@ -180,45 +203,6 @@ const el = {
   },
 };
 
-function nowIsoLocal() {
-  return getEnemiesShared().nowIsoLocal();
-}
-
-function getCreditLabel(author) {
-  const sharedApi = getEnemiesShared();
-  return typeof sharedApi.getCreditLabel === "function"
-    ? sharedApi.getCreditLabel(author)
-    : "作者";
-}
-
-function getRememberedAuthor() {
-  const sharedApi = getEnemiesShared();
-  if (sharedApi && typeof sharedApi.getRememberedAuthorFromStorage === "function") {
-    return sharedApi.getRememberedAuthorFromStorage(NC_AUTHOR_STORAGE_KEY, {
-      forbidSystem: true,
-    });
-  }
-  try {
-    const v = String(localStorage.getItem(NC_AUTHOR_STORAGE_KEY) || "").trim();
-    return v === "system" ? "" : v;
-  } catch (_e) {
-    return "";
-  }
-}
-
-function rememberAuthor(name) {
-  const sharedApi = getEnemiesShared();
-  if (sharedApi && typeof sharedApi.rememberAuthorToStorage === "function") {
-    sharedApi.rememberAuthorToStorage(NC_AUTHOR_STORAGE_KEY, name);
-    return;
-  }
-  try {
-    localStorage.setItem(NC_AUTHOR_STORAGE_KEY, String(name || "").trim());
-  } catch (_e) {
-    // ignore storage errors
-  }
-}
-
 function saveSummaryLayoutToLocal() {
   try {
     const payload = {};
@@ -302,12 +286,6 @@ function getConfiguredNechronicaApiUrl() {
   return DEFAULT_NECHRONICA_GAS_WEB_APP_URL;
 }
 
-function normalizeApiUrl(url) {
-  const sharedApi = getEnemiesShared();
-  return typeof sharedApi.normalizeApiUrl === "function"
-    ? sharedApi.normalizeApiUrl(url)
-    : String(url || "").replace(/\/+$/, "");
-}
 
 function buildApiUrl(action, params = {}) {
   const sharedApi = getEnemiesShared();
@@ -449,18 +427,6 @@ function setSaveStatus(kind, text) {
   showToast(message, kind === "error" ? "error" : "info");
 }
 
-function showToast(message, kind = "info") {
-  const sharedApi = getEnemiesShared();
-  if (!sharedApi || typeof sharedApi.showToast !== "function") return;
-  sharedApi.showToast(message, {
-    kind,
-    id: "copyToast",
-    className: "copy-toast",
-    errorClass: "is-error",
-    showClass: "is-show",
-    duration: 1800,
-  });
-}
 
 function notifyViewOpenUnavailable(error) {
   const message = String((error && error.message) || "閲覧ページを開けませんでした").trim();
@@ -507,47 +473,8 @@ function updateOpenEnemyViewButtonState() {
   return guard.ok;
 }
 
-function showKomaJsonCopySuccessToast() {
-  showToast(message("komaJsonCopySuccess"), "info");
-}
-
-function message(key, params = {}) {
-  const sharedApi = getEnemiesShared();
-  if (sharedApi && typeof sharedApi.getMessage === "function") {
-    return sharedApi.getMessage(key, params);
-  }
-  return String(key || "");
-}
-
 function requestSaveAsName(currentName = "") {
   return getEnemiesShared().requestSaveAsName(currentName);
-}
-
-async function requestSaveAsSameNameAction(currentName = "") {
-  return getEnemiesShared().requestSaveAsSameNameAction(currentName);
-}
-
-function buildCopiedName(name) {
-  return getEnemiesShared().buildCopiedName(name);
-}
-
-async function writeClipboardText(text) {
-  await getEnemiesShared().writeClipboardText(text);
-}
-
-function getSharedEnemyIdFromUrl() {
-  return getEnemiesShared().getViewIdFromUrl({ aliases: ["id", "enemy", "enemyId"] });
-}
-
-function buildEnemyShareUrl(enemyId) {
-  return getEnemiesShared().buildEnemyViewUrl({ id: enemyId, removeParams: ["mode"] });
-}
-
-function shouldStartInViewMode() {
-  const sharedApi = getEnemiesShared();
-  return typeof sharedApi.shouldStartInEnemyViewMode === "function"
-    ? sharedApi.shouldStartInEnemyViewMode({ aliases: ["id", "enemy", "enemyId"] })
-    : false;
 }
 
 function setPageMode() {
@@ -582,14 +509,6 @@ function setPageMode() {
   }
 }
 
-function openEnemyViewById(id, target = "_blank") {
-  const enemyId = String(id || "").trim();
-  if (!enemyId) return;
-  const sharedApi = getEnemiesShared();
-  if (typeof sharedApi.openEnemyViewUrl === "function") {
-    sharedApi.openEnemyViewUrl({ id: enemyId, target, removeParams: ["mode"] });
-  }
-}
 
 function tryEnableAdminModeFromImport(raw) {
   if (String(raw || "").trim() !== "9800") return false;
@@ -644,12 +563,6 @@ function formatDateTimeDisplay(isoLike) {
   return String(isoLike || "-");
 }
 
-function isPublicEnemy(value) {
-  const sharedApi = getEnemiesShared();
-  return typeof sharedApi.normalizePublicFlag === "function"
-    ? sharedApi.normalizePublicFlag(value, true)
-    : !(value === false || String(value).toLowerCase() === "false" || String(value) === "0");
-}
 
 function createEmptyManeuver() {
   return {
@@ -698,59 +611,6 @@ function getManeuverStatusClass(status) {
   return "status-safe";
 }
 
-function getEnemiesShared() {
-  const sharedApi =
-    typeof window !== "undefined" && window
-      ? window.EnemiesShared || window.NechronicaShared
-      : null;
-  if (sharedApi && typeof sharedApi.isRepeatableTiming === "function") {
-    return sharedApi;
-  }
-  return {
-    isRepeatableTiming: (timing) => {
-      const t = String(timing || "").trim();
-      return t === "オート" || t === "アクション";
-    },
-    canUseUsedStatusForManeuver: (maneuver) => {
-      const timing = String((maneuver && maneuver.timing) || "").trim();
-      return timing !== "オート" && timing !== "アクション";
-    },
-    writeClipboardText: async (text) => {
-      const value = String(text == null ? "" : text);
-      if (
-        navigator.clipboard &&
-        typeof navigator.clipboard.writeText === "function"
-      ) {
-        await navigator.clipboard.writeText(value);
-        return;
-      }
-      const ta = document.createElement("textarea");
-      ta.value = value;
-      ta.setAttribute("readonly", "readonly");
-      ta.style.position = "fixed";
-      ta.style.left = "-9999px";
-      document.body.appendChild(ta);
-      ta.select();
-      const ok = document.execCommand("copy");
-      document.body.removeChild(ta);
-      if (!ok) throw new Error("clipboard unavailable");
-    },
-    showToast: () => {},
-    getMessage: (key) => String(key || ""),
-    resolveReportCheckedOnDamageTransition: (
-      prevStatus,
-      nextStatus,
-      currentChecked,
-      damageToken = "損傷",
-    ) => {
-      const prev = String(prevStatus || "");
-      const next = String(nextStatus || "");
-      if (next === damageToken) return true;
-      if (prev === damageToken && next !== damageToken) return false;
-      return !!currentChecked;
-    },
-  };
-}
 
 function isRepeatableTiming(timing) {
   return !!getEnemiesShared().isRepeatableTiming(timing);
@@ -1071,7 +931,7 @@ async function loadManeuverMaster() {
       const parsed = parseManeuverCsv(text);
       if (parsed.size) {
         state.maneuverMasterMap = parsed;
-        renderManeuverKindList();
+        if (!state.viewMode) renderManeuverKindList();
         break;
       }
     } catch (_e) {
@@ -1190,12 +1050,11 @@ function getEnemySortValue(enemy, key) {
   return Number.isFinite(malice) ? malice : Number.NEGATIVE_INFINITY;
 }
 
-function sortEnemies(list) {
-  const key = state.enemySortKey || "malice";
+function sortEnemies(list, key, values) {
   const dir = state.enemySortDir === "asc" ? 1 : -1;
-  return [...list].sort((a, b) => {
-    const av = getEnemySortValue(a, key);
-    const bv = getEnemySortValue(b, key);
+  return list.sort((a, b) => {
+    const av = values.get(a);
+    const bv = values.get(b);
     let c = 0;
     if (typeof av === "string" && typeof bv === "string") {
       c = av.localeCompare(bv, "ja");
@@ -1283,6 +1142,7 @@ function setEnemySort(key) {
 
 async function loadFromStorage() {
   const author = getRememberedAuthor();
+  const masterReady = loadManeuverMaster();
   try {
     const url = buildApiUrl(
       "listNechronicaEnemies",
@@ -1291,6 +1151,7 @@ async function loadFromStorage() {
         : { author },
     );
     const response = await fetchApiJson(url);
+    await masterReady;
     const list = Array.isArray(response.data) ? response.data : [];
     if (list.length) {
       state.enemies = list
@@ -1317,6 +1178,7 @@ async function loadFromStorage() {
     }
   } catch (error) {
     console.warn("[nechronica] DB一覧取得失敗:", error);
+    await masterReady;
   }
 
   const initial = createEnemyTemplate();
@@ -1457,7 +1319,10 @@ function renderEnemyList() {
     return String(fields[searchField] || "").includes(q);
   });
 
-  const sortedTargets = sortEnemies(targets);
+  const sortKey = state.enemySortKey || "malice";
+  const sortValues = new Map();
+  for (const enemy of targets) sortValues.set(enemy, getEnemySortValue(enemy, sortKey));
+  const sortedTargets = sortEnemies(targets, sortKey, sortValues);
   const pageSize = normalizeEnemyListPageSize(state.enemyListPageSize);
   state.enemyListPageSize = pageSize;
   const showAll = pageSize <= 0;
@@ -1514,12 +1379,12 @@ function renderEnemyList() {
     if (classBgClass) card.classList.add(classBgClass);
 
     const authorText = String(enemy.author || "-");
-    const baseMaliceValue = Number(calcMalice(enemy) || 0);
+    const baseMaliceValue = sortKey === "malice" ? sortValues.get(enemy) : Number(calcMalice(enemy) || 0);
     const maliceValue = Number.isFinite(baseMaliceValue)
       ? Math.max(0, Math.ceil(baseMaliceValue))
       : 0;
     const maliceBadgeClass = getMaliceBadgeClass(maliceValue);
-    const initiativeValue = Number(calcInitiativeTotal(enemy));
+    const initiativeValue = sortKey === "initiative" ? sortValues.get(enemy) : Number(calcInitiativeTotal(enemy));
     const showInitiative = Number.isFinite(initiativeValue);
     const iconUrl = String(enemy.icon_url || "").trim();
     const showSummaryAdd = state.activeTab === "summary";
@@ -1596,7 +1461,7 @@ function renderEnemyList() {
     card.querySelector(".is-load").addEventListener("click", () => {
       state.selectedId = enemy.ID;
       saveLastSelectedId(enemy.ID);
-      setActivePageTab("editor");
+      setActivePageTab("editor", { render: false });
       renderAll();
       // 編集画面へスクロール
       const editor = document.querySelector(".editor-pane");
@@ -2565,6 +2430,10 @@ function renderEnemyView() {
 
 function renderAll() {
   setPageMode();
+  if (state.viewMode) {
+    renderEnemyView();
+    return;
+  }
   const enemy = getSelectedEnemy();
   renderEnemyList();
   fillForm(enemy);
@@ -3954,7 +3823,7 @@ function handleSummaryDamageClick(event) {
     });
 }
 
-function setActivePageTab(tabName) {
+function setActivePageTab(tabName, { render = true } = {}) {
   const isSummary = tabName === "summary";
   state.activeTab = isSummary ? "summary" : "editor";
   if (el.summaryTabButton) {
@@ -3973,6 +3842,7 @@ function setActivePageTab(tabName) {
   }
   if (el.summaryTabPanel) el.summaryTabPanel.hidden = !isSummary;
   if (el.editorTabPanel) el.editorTabPanel.hidden = isSummary;
+  if (!render) return;
   renderEnemyList();
   if (isSummary) renderSummaryPanel();
 }
@@ -4250,12 +4120,6 @@ function bindTableEvents() {
   });
 }
 
-function escapeHtml(v) {
-  const sharedApi = getEnemiesShared();
-  return typeof sharedApi.escapeHtml === "function"
-    ? sharedApi.escapeHtml(v)
-    : String(v == null ? "" : v);
-}
 
 function setupEvents() {
   const bindClick = (element, handler) => {
@@ -4866,89 +4730,10 @@ function setupEvents() {
   });
 
   bindTableEvents();
-  setActivePageTab("editor");
+  setActivePageTab("editor", { render: false });
 }
 
 // ===== 前回選択エネミーの保存・復元 =====
-
-function saveLastSelectedId(id) {
-  const sharedApi = getEnemiesShared();
-  if (typeof sharedApi.saveLastSelectedIdToStorage === "function") {
-    sharedApi.saveLastSelectedIdToStorage(NC_LAST_SELECTED_ID_KEY, id);
-    return;
-  }
-  try {
-    if (id) localStorage.setItem(NC_LAST_SELECTED_ID_KEY, String(id));
-    else localStorage.removeItem(NC_LAST_SELECTED_ID_KEY);
-  } catch (_e) {
-    // ignore
-  }
-}
-
-function getLastSelectedId() {
-  const sharedApi = getEnemiesShared();
-  if (typeof sharedApi.getLastSelectedIdFromStorage === "function") {
-    return sharedApi.getLastSelectedIdFromStorage(NC_LAST_SELECTED_ID_KEY);
-  }
-  try {
-    return String(localStorage.getItem(NC_LAST_SELECTED_ID_KEY) || "").trim();
-  } catch (_e) {
-    return "";
-  }
-}
-
-function showRestoreDialog(enemy) {
-  return new Promise((resolve) => {
-    const overlay = document.createElement("div");
-    overlay.className = "restore-dialog-overlay";
-
-    const dialog = document.createElement("div");
-    dialog.className = "restore-dialog";
-    dialog.setAttribute("role", "dialog");
-    dialog.setAttribute("aria-modal", "true");
-    dialog.setAttribute("aria-labelledby", "restore-dialog-title");
-
-    const nameText = String(enemy.name || "(no name)");
-    const classText = String(enemy.class_type || "");
-
-    dialog.innerHTML = `
-      <p id="restore-dialog-title" class="restore-dialog-title">前回の続きを開きますか？</p>
-      <p class="restore-dialog-enemy">
-        <span class="restore-dialog-name">${escapeHtml(nameText)}</span>
-        ${classText ? `<span class="restore-dialog-class">${escapeHtml(classText)}</span>` : ""}
-      </p>
-      <div class="restore-dialog-actions">
-        <button id="restoreDialogYes" class="small-square-btn">続きを開く</button>
-        <button id="restoreDialogNo" class="small-square-btn is-secondary">新規で開く</button>
-      </div>
-    `;
-
-    overlay.appendChild(dialog);
-    document.body.appendChild(overlay);
-
-    // フォーカス
-    const yesBtn = dialog.querySelector("#restoreDialogYes");
-    const noBtn = dialog.querySelector("#restoreDialogNo");
-    if (yesBtn) yesBtn.focus();
-
-    function close(result) {
-      overlay.remove();
-      resolve(result);
-    }
-
-    if (yesBtn) yesBtn.addEventListener("click", () => close(true));
-    if (noBtn) noBtn.addEventListener("click", () => close(false));
-    overlay.addEventListener("click", (e) => {
-      if (e.target === overlay) close(false);
-    });
-    document.addEventListener("keydown", function onKey(e) {
-      if (e.key === "Escape") {
-        document.removeEventListener("keydown", onKey);
-        close(false);
-      }
-    });
-  });
-}
 
 async function boot() {
   setSaveStatus("idle", "読込中…");
@@ -4956,9 +4741,6 @@ async function boot() {
   // 読込直後からタブ等を反応させるため、イベントは先に登録する
   setupEvents();
   await loadFromStorage();
-  await loadManeuverMaster();
-  // マスタ読込後に再正規化して、enemies.txt由来の悪意点/行動値を補完
-  state.enemies = state.enemies.map((enemy) => normalizeEnemy(enemy));
 
   // 前回開いていたエネミーの復元確認
   const lastId = getLastSelectedId();
@@ -4985,7 +4767,7 @@ async function boot() {
       state.selectedId = lastEnemy.ID;
       saveLastSelectedId(lastEnemy.ID);
     } else {
-      const restore = await showRestoreDialog(lastEnemy);
+      const restore = await getEnemiesShared().showRestoreDialog(lastEnemy.name || "(no name)", lastEnemy.class_type || "");
       if (restore) {
         state.selectedId = lastEnemy.ID;
         saveLastSelectedId(lastEnemy.ID);

@@ -13,6 +13,8 @@
 // 0. フォント Preload（即時実行 — DOMContentLoaded を待たない）
 // ==========================================================================
 (function () {
+  // ギルドは別の本文フォントを使う。共通フォントはCSSで必要になった時に取得する。
+  if (document.body?.matches(".guild-background, .page-request-form-guild")) return;
   // common.js 自身の <script> タグから fonts/ への相対パスを解決
   var scripts = document.getElementsByTagName("script");
   var baseFontPath = "fonts/"; // デフォルト（ルート直下の HTML 用）
@@ -38,6 +40,7 @@
     });
   }
   var head = document.head || document.getElementsByTagName("head")[0];
+  const preloadedFonts = new Set(Array.from(head.querySelectorAll('link[rel="preload"][as="font"]'), item => item.href));
   for (var j = 0; j < fonts.length; j++) {
     var link = document.createElement("link");
     link.rel = "preload";
@@ -45,7 +48,9 @@
     link.type = fonts[j].type;
     link.href = fonts[j].href;
     link.crossOrigin = "anonymous"; // フォントの preload には必須
-    head.appendChild(link);
+    if (!preloadedFonts.has(link.href)) {
+      head.appendChild(link);
+    }
   }
 })();
 
@@ -169,6 +174,25 @@ function parseCsvToArray(csvText) {
 // ==========================================================================
 // 2. ページ読み込み時の共通処理
 // ==========================================================================
+// メニューとリンクカードで同じアイコンを使う場合は、取得中の通信も共有する。
+const loadTakuSvgText = (() => {
+  const requests = new Map();
+  return (path) => {
+    const url = new URL(path, document.baseURI).href;
+    if (!requests.has(url)) {
+      const request = fetch(url).then(response => {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.text();
+      }).catch(error => {
+        requests.delete(url);
+        throw error;
+      });
+      requests.set(url, request);
+    }
+    return requests.get(url);
+  };
+})();
+
 document.addEventListener("DOMContentLoaded", function () {
   const basePath = window.location.hostname === "emplorj.github.io" ? "/taku_Stada" : "";
 
@@ -277,7 +301,7 @@ document.addEventListener("DOMContentLoaded", function () {
   // --- SVGアイコンを動的に挿入する ---
   async function injectSvgIcons() {
     const svgPlaceholders = document.querySelectorAll(".menu-icon-svg");
-    for (const placeholder of svgPlaceholders) {
+    await Promise.all(Array.from(svgPlaceholders, async (placeholder) => {
       const svgPath = placeholder.dataset.svgPath;
       if (svgPath) {
         try {
@@ -285,28 +309,20 @@ document.addEventListener("DOMContentLoaded", function () {
           const fullPath = svgPath.startsWith("/")
             ? `${basePath}${svgPath}`
             : `${basePath}/${svgPath}`;
-          const response = await fetch(fullPath);
-          if (response.ok) {
-            const svgText = await response.text();
-            placeholder.innerHTML = svgText;
-            const svgElement = placeholder.querySelector("svg");
-            if (svgElement) {
-              svgElement.classList.add("menu-icon");
-              const cls2Elements = svgElement.querySelectorAll(".cls-2");
-              cls2Elements.forEach((el) => {
-                el.style.fill = "#ffffff";
-              });
-            }
-          } else {
-            console.error("Failed to fetch SVG:", svgPath, response.statusText);
-            placeholder.innerHTML = `<i class="fa-solid fa-file"></i>`;
+          placeholder.innerHTML = await loadTakuSvgText(fullPath);
+          const svgElement = placeholder.querySelector("svg");
+          if (svgElement) {
+            svgElement.classList.add("menu-icon");
+            svgElement.querySelectorAll(".cls-2").forEach((el) => {
+              el.style.fill = "#ffffff";
+            });
           }
         } catch (error) {
           console.error("Error fetching SVG:", svgPath, error);
           placeholder.innerHTML = `<i class="fa-solid fa-file"></i>`;
         }
       }
-    }
+    }));
   }
 
   // ==========================================================================
@@ -543,9 +559,7 @@ async function renderManualCard(tool, placeholderElement) {
 
   if (tool.icon && tool.icon.endsWith(".svg")) {
     try {
-      const response = await fetch(tool.icon);
-      const svgText = await response.text();
-      iconHtml = svgText;
+      iconHtml = await loadTakuSvgText(tool.icon);
     } catch (error) {
       console.error("SVGの読み込みエラー:", tool.icon, error);
       iconHtml = `<i class="fa-solid fa-link"></i>`;

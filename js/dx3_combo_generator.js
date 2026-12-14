@@ -1,4 +1,5 @@
 // dx3_combo_generator.js
+const dx3ListCollator = new Intl.Collator("ja", { numeric: true, sensitivity: "base" });
 
 Vue.component("input-with-dropdown", {
   template: "#input-with-dropdown-template",
@@ -651,7 +652,7 @@ new Vue({
         const ao = Number(a.order);
         const bo = Number(b.order);
         if (Number.isFinite(ao) && Number.isFinite(bo) && ao !== bo) return ao - bo;
-        return String(a.key || "").localeCompare(String(b.key || ""), "ja", { numeric: true, sensitivity: "base" });
+        return dx3ListCollator.compare(String(a.key || ""), String(b.key || ""));
       });
     },
     pcKomaStatusRows() {
@@ -696,7 +697,7 @@ new Vue({
         const av = read(a);
         const bv = read(b);
         if (typeof av === "number" && typeof bv === "number") return (av - bv) * order;
-        return String(av).localeCompare(String(bv), "ja", { numeric: true, sensitivity: "base" }) * order;
+        return dx3ListCollator.compare(String(av), String(bv)) * order;
       });
     },
     dx3EnemyTotalPages() {
@@ -797,8 +798,16 @@ new Vue({
       return this.effectXp + this.easyEffectXp + this.itemXp;
     },
     processedCombos() {
-      const allEffects = [...this.effects, ...this.easyEffects];
-      const allItems = this.items;
+      // 同名が複数あるときは従来の find と同じく先頭を採用する。
+      const indexByName = (rows) => {
+        const index = new Map();
+        for (const row of rows) {
+          if (row && !index.has(row.name)) index.set(row.name, row);
+        }
+        return index;
+      };
+      const effectsByName = indexByName([...this.effects, ...this.easyEffects]);
+      const itemsByName = indexByName(this.items);
 
       const calculateBaseCombo = (combo) => {
         const comboLevelBonus = combo.comboLevelBonus || 0;
@@ -810,7 +819,7 @@ new Vue({
             const name =
               typeof effectData === "string" ? effectData : effectData.name;
             if (name && !names.has(name)) {
-              const effect = allEffects.find((e) => e.name === name);
+              const effect = effectsByName.get(name);
               if (effect) {
                 sources.push({ ...effect, sourceType: "effect" });
                 names.add(name);
@@ -821,7 +830,7 @@ new Vue({
             const name =
               typeof itemData === "string" ? itemData : itemData.name;
             if (name && !names.has(name)) {
-              const item = allItems.find((i) => i.name === name);
+              const item = itemsByName.get(name);
               if (item) {
                 sources.push({ ...item, sourceType: "item" });
                 names.add(name);
@@ -985,6 +994,7 @@ new Vue({
       };
 
       const baseCombos = this.combos.map(calculateBaseCombo);
+      const combosByName = indexByName(baseCombos);
 
       return baseCombos.map((comboData, index) => {
         const currentCombo = this.combos[index];
@@ -1005,7 +1015,7 @@ new Vue({
 
         if (currentCombo.appliedBuffs) {
           currentCombo.appliedBuffs.forEach((buffName) => {
-            const buffComboData = baseCombos.find((b) => b.name === buffName);
+            const buffComboData = combosByName.get(buffName);
             if (buffComboData) {
               finalDice += buffComboData.baseValues.dice;
               finalAchieve += buffComboData.baseValues.achieve;
@@ -1245,21 +1255,12 @@ new Vue({
         // 5. ◆コンボ名 (攻撃力などは含めない)
         diceFormula += this.appMode === "enemy" ? ` ${comboDisplayName}` : ` ◆${comboDisplayName}`;
 
-        const hasHiddenBuffs = allSelectedSources.some((s) => {
-          const effectData = (currentCombo.effectNames || []).find(
-            (e) => e.name === s.name
-          );
-          return effectData && effectData.showInComboName === false;
-        });
-        const hiddenBuffsTooltip = allSelectedSources
-          .filter((s) => {
-            const effectData = (currentCombo.effectNames || []).find(
-              (e) => e.name === s.name
-            );
-            return effectData && effectData.showInComboName === false;
-          })
-          .map((s) => s.name)
-          .join(", ");
+        const comboEffects = indexByName(currentCombo.effectNames || []);
+        const hiddenNames = allSelectedSources
+          .filter(source => comboEffects.get(source.name)?.showInComboName === false)
+          .map(source => source.name);
+        const hasHiddenBuffs = hiddenNames.length > 0;
+        const hiddenBuffsTooltip = hiddenNames.join(", ");
 
 
         return {
@@ -2088,7 +2089,7 @@ new Vue({
         const ao = Number(a.order);
         const bo = Number(b.order);
         if (Number.isFinite(ao) && Number.isFinite(bo) && ao !== bo) return ao - bo;
-        return String(a.key || "").localeCompare(String(b.key || ""), "ja", { numeric: true, sensitivity: "base" });
+        return dx3ListCollator.compare(String(a.key || ""), String(b.key || ""));
       });
     },
     openPcScenarioRefreshModal() {

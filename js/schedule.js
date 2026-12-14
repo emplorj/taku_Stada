@@ -73,7 +73,7 @@ function loadCachedSharedEventData({ allowStale = false } = {}) {
     const raw = localStorage.getItem(SHARED_EVENT_CACHE_KEY);
     if (!raw) return null;
     const payload = JSON.parse(raw);
-    if (!payload || payload.version !== 2) return null;
+    if (!payload || ![2, 3].includes(payload.version)) return null;
     const cachedAt = payload.cachedAt || 0;
     const isStale = Date.now() - cachedAt > SHARED_EVENT_CACHE_TTL_MS;
     if (isStale && !allowStale) return null;
@@ -81,7 +81,9 @@ function loadCachedSharedEventData({ allowStale = false } = {}) {
     const eventsByDate = new Map(
       (payload.eventsByDate || []).map(([date, events]) => [
         date,
-        (events || []).map(deserializeEvent),
+        payload.version === 2
+          ? (events || []).map(deserializeEvent)
+          : events.map(index => allEvents[index]),
       ]),
     );
     return {
@@ -98,14 +100,15 @@ function loadCachedSharedEventData({ allowStale = false } = {}) {
 }
 function saveCachedSharedEventData({ allEvents, eventsByDate, sourceHash }) {
   try {
+    const indexes = new Map(allEvents.map((event, index) => [event, index]));
     const payload = {
-      version: 2,
+      version: 3,
       cachedAt: Date.now(),
       sourceHash: sourceHash || "",
       allEvents: allEvents.map(serializeEvent),
       eventsByDate: Array.from(eventsByDate.entries()).map(([date, events]) => [
         date,
-        events.map(serializeEvent),
+        events.map(event => indexes.get(event)),
       ]),
     };
     localStorage.setItem(SHARED_EVENT_CACHE_KEY, JSON.stringify(payload));
@@ -565,6 +568,7 @@ function initializeCalendar({ allEvents, eventsByDate, COLORS }) {
     cells: [],
     listRows: [],
   };
+  const calendarEvents = new WeakMap();
   function buildSkeleton() {
     if (!dom.grid || !dom.listBody) return;
     const calendarFragment = document.createDocumentFragment();
@@ -669,10 +673,11 @@ function initializeCalendar({ allEvents, eventsByDate, COLORS }) {
         tempDate.getTime() < today.getTime(),
       );
       c.cont.innerHTML = "";
-      const eventsOnDay = eventsByDate.get(formatDate(tempDate)) || [];
+      const eventsOnDay = eventsByDate.get(c.cell.dataset.cellDate) || [];
       eventsOnDay.forEach((event) => {
         const div = document.createElement("div");
         div.className = "event-entry";
+        calendarEvents.set(div, event);
         div.dataset.eventId = event.id;
         const bgColor = COLORS[event.system] || COLORS["default"];
         div.style.cssText = `background-color:${bgColor};color:${getContrastColor(
@@ -689,7 +694,7 @@ function initializeCalendar({ allEvents, eventsByDate, COLORS }) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     dom.grid.querySelectorAll(".event-entry").forEach((el) => {
-      const event = allEvents.find((e) => e.id === el.dataset.eventId);
+      const event = calendarEvents.get(el);
       if (event) {
         const isVisible =
           (!state.isSecretHidden || event.system !== "CoC-㊙") &&
@@ -733,7 +738,7 @@ function initializeCalendar({ allEvents, eventsByDate, COLORS }) {
   dom.grid.addEventListener("mouseover", (e) => {
     const target = e.target.closest(".event-entry");
     if (target) {
-      const event = allEvents.find((ev) => ev.id === target.dataset.eventId);
+      const event = calendarEvents.get(target);
       if (event) {
         let content = `<strong>GM:</strong> ${
           event.gm
@@ -791,7 +796,35 @@ function initializeCalendar({ allEvents, eventsByDate, COLORS }) {
   };
 }
 
-function initializeDaycordFeature({ allEvents, eventsByDate, COLORS }) {
+let daycordSourcesPending;
+function requestDaycordSources() {
+  if (daycordSourcesPending) return daycordSourcesPending;
+  daycordSourcesPending = Promise.all([
+    fetchDaycordWithFallback(),
+    fetch(PRESETS_JSON_URL)
+      .then((res) => {
+        if (!res.ok) {
+          console.warn(
+            `プリセットファイル (${PRESETS_JSON_URL}) の読み込みに失敗しました: HTTP status ${res.status}`,
+          );
+          return {};
+        }
+        return res.json();
+      })
+      .catch((err) => {
+        console.error(
+          `プリセットファイル (${PRESETS_JSON_URL}) のパースに失敗しました:`,
+          err,
+        );
+        return {};
+      }),
+  ]).finally(() => {
+    daycordSourcesPending = null;
+  });
+  return daycordSourcesPending;
+}
+
+function initializeDaycordFeature({ allEvents, eventsByDate, COLORS }, cached, initialRequest) {
   const dom = {
     nameSel: document.getElementById("daycord-name-select"),
     addBtn: document.getElementById("add-participant-btn"),
@@ -1464,27 +1497,8 @@ function initializeDaycordFeature({ allEvents, eventsByDate, COLORS }) {
     updateDisplay();
   }
 
-  async function fetchDaycordDataFromNetwork() {
-    const [htmlText, presetResponse] = await Promise.all([
-      fetchDaycordWithFallback(),
-      fetch(PRESETS_JSON_URL)
-        .then((res) => {
-          if (!res.ok) {
-            console.warn(
-              `プリセットファイル (${PRESETS_JSON_URL}) の読み込みに失敗しました: HTTP status ${res.status}`,
-            );
-            return {};
-          }
-          return res.json();
-        })
-        .catch((err) => {
-          console.error(
-            `プリセットファイル (${PRESETS_JSON_URL}) のパースに失敗しました:`,
-            err,
-          );
-          return {};
-        }),
-    ]);
+  async function fetchDaycordDataFromNetwork(request) {
+    const [htmlText, presetResponse] = await (request || requestDaycordSources());
 
     const doc = new DOMParser().parseFromString(htmlText, "text/html");
     const table = doc.querySelector("table.schedule_table");
@@ -1666,7 +1680,7 @@ function initializeDaycordFeature({ allEvents, eventsByDate, COLORS }) {
   }
 
   async function refreshDaycordDataInBackground({
-    hasRenderedCache = false,
+    hasRenderedCache = false, request,
   } = {}) {
     try {
       if (!hasRenderedCache) {
@@ -1674,7 +1688,7 @@ function initializeDaycordFeature({ allEvents, eventsByDate, COLORS }) {
         setDaycordControlsDisabled(true);
       }
 
-      const freshData = await fetchDaycordDataFromNetwork();
+      const freshData = await fetchDaycordDataFromNetwork(request);
       saveCachedDaycordData(freshData);
       applyDaycordData(freshData);
       return true;
@@ -1698,18 +1712,16 @@ function initializeDaycordFeature({ allEvents, eventsByDate, COLORS }) {
     }
   }
 
-  function fetchAndProcessData() {
-    const cached = loadCachedDaycordData({ allowStale: true });
+  function fetchAndProcessData(cached, initialRequest) {
     if (cached) {
       applyDaycordData(cached);
       if (cached.isStale) {
-        refreshDaycordDataInBackground({ hasRenderedCache: true });
+        refreshDaycordDataInBackground({ hasRenderedCache: true, request: initialRequest });
       }
       return;
     }
 
-    showDaycordLoadingMessage("デイコードの情報を読み込み中です...");
-    refreshDaycordDataInBackground({ hasRenderedCache: false });
+    refreshDaycordDataInBackground({ request: initialRequest });
   }
 
   if (dom.addBtn)
@@ -1864,7 +1876,8 @@ function initializeDaycordFeature({ allEvents, eventsByDate, COLORS }) {
     dom.tableCont.addEventListener("mousemove", (e) => TooltipManager.move(e));
   }
 
-  fetchAndProcessData();
+  fetchAndProcessData(cached, initialRequest);
+  cached = initialRequest = null;
 
   if (dom.toggleConflictBtn) {
     dom.toggleConflictBtn.addEventListener("change", (e) => {
@@ -1991,7 +2004,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (loadingIndicator) loadingIndicator.style.display = "block";
 
   try {
-    const initialData = await getSharedEventData();
+    const eventsReady = getSharedEventData();
+    const hasDaycord = !!document.getElementById("daycord-table-container");
+    const cachedDaycord = hasDaycord && loadCachedDaycordData({ allowStale: true });
+    const sources = hasDaycord && (!cachedDaycord || cachedDaycord.isStale)
+      ? requestDaycordSources() : null;
+    // 予定表より先に失敗した場合も、後続のデイコード側でエラーを表示する。
+    sources?.catch(() => {});
+    const initialData = await eventsReady;
     let currentHash = initialData.sourceHash;
     const COLORS = loadSystemColors();
     TooltipManager.init();
@@ -2002,8 +2022,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (loadingIndicator) loadingIndicator.style.display = "none";
 
-    const daycord = document.getElementById("daycord-table-container")
-      ? initializeDaycordFeature({ ...initialData, COLORS })
+    const daycord = hasDaycord
+      ? initializeDaycordFeature({ ...initialData, COLORS }, cachedDaycord, sources)
       : null;
     const applyFreshData = (data) => {
       currentHash = data.sourceHash;

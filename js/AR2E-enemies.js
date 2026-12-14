@@ -1,7 +1,30 @@
 (function () {
+  const {
+    getShared: getEnemiesShared,
+    isPublicEnemy,
+    normalizeApiUrl,
+    getCreditLabel,
+    getMessage: message,
+    showEnemyToast: showToast,
+    showKomaJsonCopySuccessToast,
+    requestSaveAsSameNameAction,
+    deepClone,
+    getByPath,
+    setByPath,
+    nowText,
+  } = window.EnemiesShared || window.NechronicaShared;
+
   const AUTHOR_STORAGE_KEY = "ar2eEnemiesAuthor";
   const API_STORAGE_KEY = "ar2eEnemiesApiUrl";
   const LAST_SELECTED_ID_KEY = "ar2eEnemiesLastSelectedId";
+  const {
+    getRememberedAuthor, rememberAuthor, getLastSelectedId, saveLastSelectedId,
+    getSharedEnemyIdFromUrl, shouldStartInViewMode, buildEnemyShareUrl,
+  } = getEnemiesShared().createEnemyPageHelpers({
+    authorKey: AUTHOR_STORAGE_KEY,
+    selectedKey: LAST_SELECTED_ID_KEY,
+    aliases: ["id", "enemy"],
+  });
   const DRAFT_STORAGE_KEY = "ar2eEnemiesDraft";
   const DRAFT_PROMPTED_KEY = "ar2eEnemiesDraftPrompted";
   const DEFAULT_GAS_WEB_APP_URL =
@@ -111,24 +134,8 @@
 
   const ABILITY_KEYS = ["str", "dex", "agi", "int", "sen", "mnd", "luk"];
 
-  function getEnemiesShared() {
-    return (
-      (typeof window !== "undefined" &&
-        (window.EnemiesShared || window.NechronicaShared)) ||
-      {}
-    );
-  }
 
   const shared = getEnemiesShared();
-
-
-  function getUrlMode() {
-    return getEnemiesShared().getUrlMode();
-  }
-
-  function shouldStartInViewMode() {
-    return !!getSharedEnemyIdFromUrl() && getUrlMode() !== "edit";
-  }
 
   function setPageMode() {
     state.viewMode = shouldStartInViewMode();
@@ -140,38 +147,10 @@
     }
   }
 
-  function showToast(message, kind = "info") {
-    const sharedApi = getEnemiesShared();
-    if (!sharedApi || typeof sharedApi.showToast !== "function") return;
-    sharedApi.showToast(message, {
-      kind,
-      id: "copyToast",
-      className: "copy-toast",
-      errorClass: "is-error",
-      showClass: "is-show",
-      duration: 1800,
-    });
-  }
-
-  function message(key, params = {}) {
-    const sharedApi = getEnemiesShared();
-    if (sharedApi && typeof sharedApi.getMessage === "function") {
-      return sharedApi.getMessage(key, params);
-    }
-    return String(key || "");
-  }
-
-  function showKomaJsonCopySuccessToast() {
-    showToast(message("komaJsonCopySuccess"), "info");
-  }
-
   function requestSaveAsName(currentName = "") {
     return getEnemiesShared().requestSaveAsName(currentName);
   }
 
-  async function requestSaveAsSameNameAction(currentName = "") {
-    return getEnemiesShared().requestSaveAsSameNameAction(currentName);
-  }
 
   function buildCopiedName(name) {
     return getEnemiesShared().buildCopiedName(name, {
@@ -193,8 +172,8 @@
     el.saveEnemyButton.innerHTML = `${icon} ${text}`;
   }
 
-  function applyNumericFontClasses() {
-    const targets = document.querySelectorAll([
+  function applyNumericFontClasses(root = document) {
+    const targets = root.querySelectorAll([
       '.num-ability-val',
       '.num-ability-bonus',
       '.num-2',
@@ -267,12 +246,6 @@
     return true;
   }
 
-  function nowText() {
-    const sharedApi = getEnemiesShared();
-    return typeof sharedApi.nowText === "function"
-      ? sharedApi.nowText()
-      : new Date().toLocaleString("ja-JP");
-  }
 
   function formatShortDate(value) {
     return getEnemiesShared().formatDateTime(value, {
@@ -283,26 +256,6 @@
     });
   }
 
-  function isPublicEnemy(value) {
-    const sharedApi = getEnemiesShared();
-    return typeof sharedApi.normalizePublicFlag === "function"
-      ? sharedApi.normalizePublicFlag(value, true)
-      : !(value === false || String(value).toLowerCase() === "false" || String(value) === "0");
-  }
-
-  function deepClone(v) {
-    const sharedApi = getEnemiesShared();
-    return typeof sharedApi.deepClone === "function"
-      ? sharedApi.deepClone(v)
-      : JSON.parse(JSON.stringify(v));
-  }
-
-  function normalizeApiUrl(url) {
-    const sharedApi = getEnemiesShared();
-    return typeof sharedApi.normalizeApiUrl === "function"
-      ? sharedApi.normalizeApiUrl(url)
-      : String(url || "").replace(/\/+$/, "");
-  }
 
   function getConfiguredApiUrl() {
     const params = new URLSearchParams(window.location.search);
@@ -344,15 +297,6 @@
     });
     return url.toString();
   }
-
-  function getSharedEnemyIdFromUrl() {
-    return getEnemiesShared().getViewIdFromUrl({ aliases: ["id", "enemy"] });
-  }
-
-  function buildEnemyShareUrl(enemyId) {
-    return getEnemiesShared().buildEnemyViewUrl({ id: enemyId, removeParams: ["mode"] });
-  }
-
 
   function openUrlInNewTab(url) {
     const href = typeof url === "string" ? url : String(url && url.toString ? url.toString() : url || "");
@@ -438,53 +382,6 @@
       throw new Error((data && data.message) || "API応答が不正");
     }
     return data;
-  }
-
-  function getRememberedAuthor() {
-    const sharedApi = getEnemiesShared();
-    if (typeof sharedApi.getRememberedAuthorFromStorage === "function") {
-      return sharedApi.getRememberedAuthorFromStorage(AUTHOR_STORAGE_KEY);
-    }
-    try {
-      return String(localStorage.getItem(AUTHOR_STORAGE_KEY) || "").trim();
-    } catch (_e) {
-      return "";
-    }
-  }
-
-  function rememberAuthor(name) {
-    const sharedApi = getEnemiesShared();
-    if (typeof sharedApi.rememberAuthorToStorage === "function") {
-      sharedApi.rememberAuthorToStorage(AUTHOR_STORAGE_KEY, name);
-      return;
-    }
-    try {
-      localStorage.setItem(AUTHOR_STORAGE_KEY, String(name || "").trim());
-    } catch (_e) {}
-  }
-
-  function saveLastSelectedId(id) {
-    const sharedApi = getEnemiesShared();
-    if (typeof sharedApi.saveLastSelectedIdToStorage === "function") {
-      sharedApi.saveLastSelectedIdToStorage(LAST_SELECTED_ID_KEY, id);
-      return;
-    }
-    try {
-      if (id) localStorage.setItem(LAST_SELECTED_ID_KEY, String(id));
-      else localStorage.removeItem(LAST_SELECTED_ID_KEY);
-    } catch (_e) {}
-  }
-
-  function getLastSelectedId() {
-    const sharedApi = getEnemiesShared();
-    if (typeof sharedApi.getLastSelectedIdFromStorage === "function") {
-      return sharedApi.getLastSelectedIdFromStorage(LAST_SELECTED_ID_KEY);
-    }
-    try {
-      return String(localStorage.getItem(LAST_SELECTED_ID_KEY) || "").trim();
-    } catch (_e) {
-      return "";
-    }
   }
 
   function setStatus(text) {
@@ -603,20 +500,6 @@
       setStatus("未保存（復元）");
       renderEnemyList();
     } catch (_e) {}
-  }
-
-  function getByPath(obj, path) {
-    const sharedApi = getEnemiesShared();
-    return typeof sharedApi.getByPath === "function"
-      ? sharedApi.getByPath(obj, path, "")
-      : "";
-  }
-
-  function setByPath(obj, path, value) {
-    const sharedApi = getEnemiesShared();
-    if (typeof sharedApi.setByPath === "function") {
-      sharedApi.setByPath(obj, path, value);
-    }
   }
 
   function moveRowByIndex(list, fromIndex, toIndex) {
@@ -769,12 +652,12 @@
     syncAttributeSelectsFromInput();
     updateEnemyTypeView();
     updateAbilityDerived();
-    renderSkills();
-    renderExDropItems();
+    renderSkills({ deferPreview: true });
     renderDropItems();
-    renderAttackMethods();
+    renderAttackMethods({ deferPreview: true });
     renderResources();
-    renderEnemyView();
+    if (el.chatPreview) updateChatPalettePreview();
+    else renderEnemyView();
     state.dirty = false;
     setStatus("保存済み");
     if (keepDraftSnapshotOnNextFill) {
@@ -882,8 +765,8 @@
       if (mode === "author") return String(a.author || "").localeCompare(String(b.author || ""), "ja") * dir;
       if (mode === "class") return String(a.class_type || "").localeCompare(String(b.class_type || ""), "ja") * dir;
       if (mode === "level") {
-        const la = Number(getByPath(a.data?.sheet || {}, "level") || 0);
-        const lb = Number(getByPath(b.data?.sheet || {}, "level") || 0);
+        const la = Number(a.data?.sheet?.level || 0);
+        const lb = Number(b.data?.sheet?.level || 0);
         return (la - lb) * dir;
       }
       return String(a.time || "").localeCompare(String(b.time || ""), "ja") * dir;
@@ -1241,7 +1124,10 @@
       // 個別取得APIが未対応でも、一覧取得側で対象IDが見つかり次第フォームへ反映する。
       rawSharedEnemyPromise = fetchSharedEnemyById(sharedId);
       rowsPromise = loadEnemyRowsFromDb();
-      const rawSharedEnemy = await waitForSharedEnemyCandidate(sharedId, rawSharedEnemyPromise, rowsPromise);
+      const [rawSharedEnemy] = await Promise.all([
+        waitForSharedEnemyCandidate(sharedId, rawSharedEnemyPromise, rowsPromise),
+        options.skillsReady,
+      ]);
       if (rawSharedEnemy) {
         sharedEnemy = fromApiEnemy(rawSharedEnemy);
         state.enemies = [sharedEnemy];
@@ -1255,7 +1141,7 @@
       rowsPromise = loadEnemyRowsFromDb();
     }
 
-    const rows = await rowsPromise;
+    const [rows] = await Promise.all([rowsPromise, options.skillsReady]);
     state.enemies = rows.map(fromApiEnemy);
 
     if (sharedEnemy && !state.enemies.some((e) => String(e.ID || "") === String(sharedEnemy.ID || ""))) {
@@ -1788,7 +1674,7 @@
     };
   }
 
-  function renderSkills() {
+  function renderSkills({ deferPreview = false } = {}) {
     if (!el.skillsBody) return;
     el.skillsBody.innerHTML = "";
     const isEffectMultiline = !!(el.toggleEffectMultiline && el.toggleEffectMultiline.checked);
@@ -1871,9 +1757,9 @@
       });
     });
 
-    applyNumericFontClasses();
+    applyNumericFontClasses(el.skillsBody);
     renderSkillSummaryList();
-    updateChatPalettePreview();
+    if (!deferPreview) updateChatPalettePreview();
   }
 
   function renderSkillSummaryList() {
@@ -1977,10 +1863,10 @@
       el.dropItemsBody.appendChild(tr);
     });
 
-    applyNumericFontClasses();
+    applyNumericFontClasses(el.dropItemsBody);
   }
 
-  function renderAttackMethods() {
+  function renderAttackMethods({ deferPreview = false } = {}) {
     if (!el.attackMethodsBody) return;
     el.attackMethodsBody.innerHTML = "";
     const isEffectMultiline = !!(el.toggleEffectMultiline && el.toggleEffectMultiline.checked);
@@ -2039,8 +1925,8 @@
       el.attackMethodsBody.appendChild(tr);
     });
 
-    applyNumericFontClasses();
-    updateChatPalettePreview();
+    applyNumericFontClasses(el.attackMethodsBody);
+    if (!deferPreview) updateChatPalettePreview();
   }
 
   function renderResources() {
@@ -2058,7 +1944,7 @@
       `;
       el.resourcesBody.appendChild(tr);
     });
-    applyNumericFontClasses();
+    applyNumericFontClasses(el.resourcesBody);
   }
 
   function updateEnemyTypeView() {
@@ -2719,8 +2605,6 @@
     });
   }
 
-
-
   // =======================================================
   // 閲覧モード
   // =======================================================
@@ -2937,14 +2821,6 @@
     return `<section class="enemy-view-block"><h3>追加リソース</h3><table class="enemy-view-table is-resource"><thead><tr><th>名称</th><th>現在</th><th>最大</th><th>メモ</th></tr></thead><tbody>${rows.join("")}</tbody></table></section>`;
   }
 
-
-  function getCreditLabel(author) {
-    const sharedApi = getEnemiesShared();
-    return typeof sharedApi.getCreditLabel === "function"
-      ? sharedApi.getCreditLabel(author)
-      : "作者";
-  }
-
   function renderEnemyView() {
     if (!el.enemyViewContent) return;
     renderViewStageButtons();
@@ -2956,10 +2832,10 @@
     const attr = viewValue(getByPath(sheet, "attribute"), "-");
     const level = viewValue(getByPath(sheet, "level"), "-");
     const memo = viewValue(current && current.memo || getByPath(sheet, "memo"), "");
-    const defenseMasked = !isViewStageDefenseOpen();
+    const defenseOpen = isViewStageDefenseOpen();
+    const defenseMasked = !defenseOpen;
     const preMasked = isViewStagePre();
     const identified = !preMasked;
-    const defenseOpen = isViewStageDefenseOpen();
     const displayName = escapeHtml(name);
     const viewIconClass = preMasked ? "fa-question" : getClassificationIcon(classification);
     const defenseSummary = defenseCompareText(sheet);
@@ -3766,7 +3642,7 @@
 
     if (el.toggleEffectMultiline) {
       el.toggleEffectMultiline.addEventListener("change", () => {
-        renderSkills();
+        renderSkills({ deferPreview: true });
         renderAttackMethods();
         markDirty();
       });
@@ -4196,13 +4072,13 @@
   // 初期起動処理
   async function init() {
     bindEvents();
-    await loadSkillNameMaster();
+    const skillsReady = loadSkillNameMaster();
     bindDiceMiniEditor("evadeDice", "evadeDiceCount", "evadeDicePlus");
     bindDiceMiniEditor("mobActionJudge", "mobActionDiceCount", "mobActionDicePlus");
     bindDiceMiniEditor("mobReactionJudge", "mobReactionDiceCount", "mobReactionDicePlus");
     applyNumericFontClasses();
     try {
-      await loadFromDb({ preserveDraftSnapshot: hasDraftSnapshot() });
+      await loadFromDb({ preserveDraftSnapshot: hasDraftSnapshot(), skillsReady });
       restoreDraftIfNeededOnce();
     } catch (e) {
       console.error("[AR2E] Failed to load from DB:", e);

@@ -876,7 +876,7 @@
         loadFromServer(queryId, true);
       }
       // ★追加: 装備欄の入力変更時に再計算
-      const equipInputs = document.querySelectorAll('.equipment input');
+      const equipInputs = document.querySelectorAll('.equipment input.calc-trigger');
       equipInputs.forEach(el => el.addEventListener('input', calculateTotal));
 
       // 初期表示時にタブタイトルを更新

@@ -24,6 +24,584 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js" defer></script>
+  <style>
+    :root {
+      --guild-ink: #36251d;
+      --guild-copper: #8a422a;
+      --guild-muted: #5f4537;
+      --guild-paper: #f1e2ca;
+      --guild-line: #d5b99a;
+      --guild-surface: #fff8ea;
+      --guild-wood: #3e2721;
+      --guild-gold: #e4ba79;
+      --guild-sans: "Yu Gothic", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      --guild-serif: "Noto Serif JP", "Yu Mincho", serif;
+    }
+
+    body.guild-background {
+      background-color: var(--guild-paper) !important;
+      color: var(--guild-ink) !important;
+      font-family: var(--guild-sans);
+    }
+
+    .page-header {
+      justify-content: space-between;
+      padding-inline: clamp(1rem, 3vw, 3rem);
+      border-bottom: 1px solid var(--guild-line);
+      background: var(--guild-surface);
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+
+    .page-header .logo-text {
+      color: var(--guild-ink);
+      font: 700 clamp(1.15rem, 2vw, 1.5rem)/1.2 var(--guild-serif);
+      text-shadow: none;
+    }
+
+    .page-header .logo-img { width: auto; height: 44px; }
+    .page-header .page-nav a {
+      color: var(--guild-ink);
+      margin-inline: 0;
+      font-size: .875rem;
+    }
+    .page-header .page-nav a:hover,
+    .page-header .page-nav a.active {
+      color: var(--guild-copper);
+      text-decoration: underline;
+      text-underline-offset: .35em;
+      text-shadow: none;
+    }
+    .page-header .scroll-progress span {
+      background: var(--guild-copper);
+      box-shadow: none;
+    }
+
+    #hero {
+      display: block;
+      min-height: 0;
+      padding: 0;
+      background: var(--guild-surface);
+      color: var(--guild-ink);
+      font-family: var(--guild-sans);
+    }
+
+    .guild-intro {
+      display: grid;
+      grid-template-columns: minmax(0, .92fr) minmax(0, 1fr);
+      align-items: center;
+      gap: clamp(2rem, 5vw, 5rem);
+      width: min(1180px, calc(100% - 3rem));
+      margin: auto;
+      padding-block: clamp(2.75rem, 4.25vw, 4rem);
+    }
+
+    #hero .guild-intro :is(h1, h2, p) { text-align: left; text-shadow: none; }
+    #hero .guild-intro h1,
+    #hero .guild-intro h2 {
+      font-family: var(--guild-serif);
+      color: var(--guild-ink);
+      letter-spacing: .025em;
+    }
+
+    #hero .guild-intro h1 {
+      margin: 0;
+      font-size: clamp(2.45rem, 5vw, 4.5rem);
+      line-height: 1.18;
+    }
+
+    #hero .guild-intro h2 {
+      margin: 1.2rem 0 .75rem;
+      font-size: clamp(1.07rem, 1.55vw, 1.35rem);
+      line-height: 1.6;
+    }
+
+    #hero .guild-intro .hero-kicker {
+      margin: 0 0 .4rem;
+      color: var(--guild-copper);
+      font: 700 .95rem/1.5 var(--guild-sans);
+      letter-spacing: .1em;
+    }
+
+    #hero .guild-intro .hero-lead {
+      color: var(--guild-muted);
+      font-size: 1rem;
+      line-height: 1.85;
+    }
+
+    #hero .hero-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .625rem;
+      margin-top: 1.5rem;
+    }
+
+    #hero .hero-button {
+      justify-content: space-between;
+      width: 100%;
+      min-height: 50px;
+      padding: .65rem .85rem;
+      border: 1px solid var(--guild-copper);
+      border-radius: 4px;
+      font-size: .9rem;
+      transition: none;
+      transform: none;
+      box-shadow: none;
+    }
+
+    #hero .hero-button-primary { background: var(--guild-copper); color: #fff; }
+    #hero .hero-button-secondary { background: var(--guild-surface); color: var(--guild-copper); }
+    #hero .hero-button-primary:hover { background: #6b2e1d; }
+    #hero .hero-button-secondary:hover { background: var(--guild-paper); }
+
+    .guild-intro-photo {
+      min-width: 0;
+      margin: 0;
+    }
+
+    .guild-intro-photo img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      object-fit: cover;
+      object-position: center;
+    }
+
+    .guild-intro-photo figcaption {
+      padding: .65rem .85rem;
+      background: var(--guild-wood);
+      color: #fff;
+      font-size: .82rem;
+    }
+
+    .guild-quick-nav {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      width: min(1180px, calc(100% - 3rem));
+      margin: 0 auto;
+      border: 1px solid var(--guild-line);
+      border-bottom: 0;
+      background: #f8ebd5;
+    }
+
+    .guild-quick-nav a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .5rem;
+      min-height: 58px;
+      padding: .5rem 1.15rem;
+      color: var(--guild-copper);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .guild-quick-nav a + a { border-inline-start: 1px solid var(--guild-line); }
+    .guild-quick-nav a:hover { background: var(--guild-paper); text-decoration: underline; }
+
+    .page-header :is(a, button):focus-visible,
+    #hero a:focus-visible {
+      outline: 3px solid #aa5a31;
+      outline-offset: -3px;
+    }
+
+    main > .content-section {
+      background-color: var(--guild-surface);
+      border-color: var(--guild-line);
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    main > .content-section > h2,
+    #commission-guide h2 {
+      color: var(--guild-ink);
+      font-family: var(--guild-serif);
+    }
+
+    #commission-guide {
+      margin-top: clamp(1.5rem, 4vw, 3rem);
+      border-top: 3px solid var(--guild-copper);
+    }
+    #commission-guide .commission-button { background: var(--guild-copper); color: #fff; }
+    #commission-guide .commission-button:hover { background: #6b2e1d; }
+
+    @media (min-width: 1281px) {
+      .page-header .page-nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: .35rem clamp(.6rem, 1.05vw, 1rem);
+      }
+      .page-header .logo { flex-shrink: 0; margin-right: 1.5rem; }
+    }
+
+    @media (max-width: 1280px) {
+      .page-header .hamburger-menu span { background: var(--guild-copper); }
+      .page-header .page-nav {
+        box-sizing: border-box;
+        gap: .25rem;
+        height: 100dvh;
+        overflow-y: auto;
+        background: var(--guild-surface);
+        border-left: 1px solid var(--guild-line);
+        visibility: hidden;
+      }
+      body.side-menu-open .page-header .page-nav { visibility: visible; }
+      .page-header .page-nav a { padding: .65rem .5rem; }
+    }
+
+    @media (max-width: 820px) {
+      .guild-intro {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+        width: calc(100% - 2rem);
+        padding-block: 1.75rem 1.25rem;
+      }
+      .guild-intro-photo img { aspect-ratio: 16 / 8; object-position: center 32%; }
+      .guild-quick-nav { width: calc(100% - 2rem); }
+      .guild-quick-nav a { justify-content: center; padding-inline: .25rem; font-size: .82rem; }
+      .guild-quick-nav a span { display: none; }
+    }
+
+    @media (max-width: 480px) {
+      #hero .hero-actions { grid-template-columns: 1fr; margin-top: 1rem; }
+      #hero .guild-intro h2 { margin-top: .85rem; }
+      #hero .guild-intro .hero-lead { font-size: .94rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .page-header, .page-header .page-nav, .page-header .hamburger-menu span { transition: none; }
+    }
+
+    /* The shared styles still handle the page's interactive components. */
+    :root {
+      --guild-wood: #35241f;
+      --guild-gold: #ffcf98;
+      --guild-sheet: #fffaf0;
+      --guild-paper: #f3e4cc;
+      --guild-copper: #803d2a;
+      --guild-gutter: clamp(1rem, 5vw, 5rem);
+      --guild-edge: max(var(--guild-gutter), calc((100% - 1200px) / 2));
+    }
+
+    .page-header, .page-header .page-nav, .page-wrapper > footer {
+      background: var(--guild-wood);
+      color: var(--guild-sheet);
+    }
+
+    .page-header .logo-text, .page-header .page-nav a { color: var(--guild-sheet); }
+    .page-header .page-nav a:is(:hover, .active) { color: var(--guild-gold); }
+    .page-header .hamburger-menu span, .page-header .scroll-progress span { background: var(--guild-gold); }
+
+    #hero {
+      background: var(--guild-wood);
+      color: var(--guild-sheet);
+    }
+
+    .guild-intro {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: stretch;
+      gap: 0;
+      width: 100%;
+      padding: 0;
+    }
+
+    .guild-intro-copy {
+      align-self: center;
+      padding: clamp(2.5rem, 6vw, 6rem) clamp(1.5rem, 4vw, 4rem) clamp(2.5rem, 6vw, 6rem) var(--guild-gutter);
+    }
+
+    #hero .guild-intro h1 { color: var(--guild-sheet); font-size: clamp(2.6rem, 4.8vw, 5rem); }
+    #hero .guild-intro h2, #hero .guild-intro .hero-kicker { color: var(--guild-gold); }
+    #hero .guild-intro .hero-lead { color: var(--guild-sheet); }
+
+    .guild-intro-photo { position: relative; min-height: 0; }
+    .guild-intro-photo img {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      aspect-ratio: auto;
+      object-position: center 45%;
+    }
+
+    .guild-intro-photo figcaption {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      background: var(--guild-wood);
+    }
+
+    .guild-entry {
+      box-sizing: border-box;
+      width: 100%;
+      background: var(--guild-sheet);
+      padding-inline: var(--guild-edge);
+      border-bottom: 1px solid var(--guild-line);
+    }
+
+    #hero .hero-actions { margin: 0; gap: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #hero .hero-button {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-content: center;
+      gap: .2rem .5rem;
+      min-height: 100px;
+      padding: .9rem clamp(.75rem, 2.5vw, 2rem);
+      border: 0;
+      border-radius: 0;
+      text-align: left;
+    }
+
+    #hero .hero-button strong { font: 700 clamp(.95rem, 1.75vw, 1.35rem)/1.5 var(--guild-serif); }
+    #hero .hero-button small { grid-column: 1; font-size: .78rem; font-weight: 500; }
+    #hero .hero-button span { grid-column: 2; grid-row: 1 / 3; align-self: center; font-size: 1.4rem; }
+    #hero .hero-button-secondary { background: #ead1b3; color: var(--guild-ink); }
+    #hero .hero-button-secondary:hover { background: #e2be9c; }
+    .guild-quick-nav { width: 100%; border: 0; background: var(--guild-sheet); }
+
+    main > .content-section {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: none;
+      margin: 0;
+      padding: clamp(2rem, 5.5vw, 4.25rem) var(--guild-edge);
+      border: 0;
+      border-bottom: 1px solid var(--guild-line);
+      background: var(--guild-sheet);
+    }
+
+    main > :is(#commission-guide, #visitor-guide, #news-rumors, #staff, #guild-facilities) {
+      background: var(--guild-paper);
+    }
+
+    main > .content-section > h2 {
+      margin: 0 0 1.25rem;
+      padding: .2rem 0 .3rem .8rem;
+      border: 0;
+      border-inline-start: 5px solid var(--guild-copper);
+      font-size: clamp(1.55rem, 3vw, 2.3rem);
+    }
+
+    main > .content-section > h2 > i,
+    main > .content-section > h2::after { display: none; }
+    main > .content-section > .section-desc { text-align: left; margin-inline: 0; }
+    #commission-guide { margin-top: 0; border-top: 0; }
+
+    main :is(.guild-status-overview, .guild-history-note, .operation-notice, .service-guide-card,
+      .request-card, .faq-item, .location-item, #guild-facilities .facility-item) {
+      border-color: var(--guild-line);
+      border-radius: 0;
+      background: var(--guild-sheet);
+      box-shadow: none;
+    }
+
+    main :is(.service-guide-card, .request-card, #guild-facilities .facility-item) {
+      border-top: 3px solid var(--guild-copper);
+    }
+
+    #guild-facilities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    @media (max-width: 760px) {
+      .guild-intro { grid-template-columns: 1fr; }
+      .guild-intro-copy { padding: 1.65rem var(--guild-gutter); }
+      .guild-intro-photo { min-height: clamp(135px, 38vw, 230px); }
+      .guild-entry { padding-inline: 0; }
+      #hero .hero-button { min-height: 82px; }
+      #guild-facilities { grid-template-columns: 1fr; }
+    }
+    .has-reveal-motion main .reveal-item {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+
+    /* Terracotta surrounds the reading surface below the full-width entrance. */
+    :root { --guild-clay: #a46047; }
+
+    body.guild-background { background-color: var(--guild-clay) !important; }
+
+    main > .content-section {
+      width: min(calc(100% - 2 * clamp(1rem, 4vw, 5rem)), 1560px);
+      margin-inline: auto;
+      padding-inline: clamp(1.25rem, 4vw, 6rem);
+    }
+
+    main > .content-section > h2 { color: #67321f; }
+    main > :is(#commission-guide, #visitor-guide, #news-rumors, #staff, #guild-facilities) {
+      background: #ecd6b9;
+    }
+
+    .guild-status-heading { background: #543229; }
+    .guild-status-grid dt, .guild-status-grid dt i { color: #7e3f2a; }
+    main .guild-history-note { border-inline-start-color: var(--guild-copper); }
+    main .service-guide-card h3 { color: #713d2b; }
+    main .service-guide-number { background: #843e2b; }
+
+    .completed-request-list-collapsed {
+      -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
+      mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
+    }
+
+    @media (max-width: 760px) {
+      main > .content-section {
+        width: calc(100% - 1rem);
+        padding-inline: 1rem;
+      }
+    }
+
+    .guild-intro-photo img { object-position: center 58%; }
+    .guild-intro-photo figcaption {
+      padding: .48rem .85rem;
+      border-top: 1px solid #aa8057;
+      color: var(--guild-gold);
+      background: #35241fef;
+    }
+
+    @media (min-width: 761px) {
+      .guild-intro-photo::after {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: min(12%, 7rem);
+        background: linear-gradient(to right, var(--guild-wood), transparent);
+        pointer-events: none;
+        content: "";
+      }
+
+      .guild-intro-copy {
+        justify-self: end;
+        width: min(100%, 43rem);
+        box-sizing: border-box;
+      }
+    }
+
+    :root {
+      --guild-section-inset: max(clamp(1rem, 4vw, 5rem), calc((100% - 1560px) / 2));
+      --guild-section-padding: clamp(1.25rem, 4vw, 6rem);
+    }
+
+    #hero { background: var(--guild-clay); }
+    .guild-intro { background: var(--guild-wood); }
+
+    .guild-entry {
+      width: calc(100% - 2 * var(--guild-section-inset));
+      margin-inline: auto;
+      padding-inline: var(--guild-section-padding);
+    }
+    main > .content-section { padding-inline: var(--guild-section-padding); }
+    #hero .hero-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #hero .hero-button-find { background: var(--guild-copper); color: var(--guild-sheet); }
+    #hero .hero-button-find:hover { background: #6b2e1d; }
+    #hero .hero-button-primary { background: #e2c39f; color: var(--guild-ink); }
+    #hero .hero-button-primary:hover { background: #d8b38a; }
+    #hero .hero-button-secondary { background: var(--guild-paper); }
+    .guild-quick-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    #active-request-list {
+      max-height: none;
+      overflow: visible;
+      border-block: 1px solid var(--guild-line);
+      mask-image: none;
+    }
+
+    #active-request-list::after { content: none; }
+    #active-request-list + .content-expand-button { margin-top: 1rem; }
+    #active-request-list:not(.is-expanded) > :nth-child(n + 5) { display: none; }
+
+    .request-posting + .request-posting { border-top: 1px solid var(--guild-line); }
+
+    .request-posting summary {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(5.5rem, .7fr) minmax(7rem, .85fr) auto 1.25rem;
+      align-items: center;
+      gap: .5rem 1rem;
+      padding: .9rem 1rem;
+      list-style: none;
+      cursor: pointer;
+    }
+
+    .request-posting summary::-webkit-details-marker { display: none; }
+    .request-posting summary:hover, .request-posting[open] summary { background: var(--guild-paper); }
+    .request-posting summary:focus-visible { outline: 2px solid var(--guild-copper); outline-offset: -2px; }
+    .request-posting-title, .request-fact { display: grid; gap: .12rem; }
+    .request-posting-title > strong { font: 700 1.12rem/1.45 var(--guild-serif); }
+    .request-fact > strong { font-variant-numeric: tabular-nums; }
+    .request-posting small { color: #664b38; font-size: .8rem; }
+    .request-posting-toggle::before { content: "+"; color: var(--guild-copper); font-weight: 700; }
+    .request-posting[open] .request-posting-toggle::before { content: "−"; }
+
+    .request-posting .request-desc {
+      max-width: 70ch;
+      margin: 0;
+      padding: 1rem;
+      line-height: 1.85;
+    }
+
+    @media (max-width: 760px) {
+      .guild-entry { width: calc(100% - 1rem); padding-inline: 1rem; }
+      main > .content-section { padding-inline: 1rem; }
+      #hero .hero-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #hero .hero-button-find { grid-column: 1 / -1; min-height: 64px; }
+    }
+
+    @media (max-width: 580px) {
+      .request-posting summary {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) auto 1rem;
+        padding: .75rem .5rem;
+        gap: .4rem;
+      }
+
+      .request-posting-title { grid-column: 1 / -2; }
+      .request-posting summary > .request-status { grid-column: 3; grid-row: 2; }
+      .request-posting-toggle { grid-column: 4; grid-row: 1 / 3; }
+    }
+
+    #completed-request-list .request-card-header {
+      background: var(--guild-paper);
+      border-bottom-color: var(--guild-line);
+    }
+
+    #completed-request-list .request-card h3 {
+      color: var(--guild-ink);
+      font: 700 1.05rem/1.5 var(--guild-serif);
+    }
+
+    #completed-request-list .request-meta {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: .65rem;
+      color: #624938;
+      font-size: .82rem;
+      overflow-wrap: anywhere;
+    }
+
+    #completed-request-list .request-desc {
+      color: var(--guild-ink);
+      font-size: .9rem;
+      line-height: 1.8;
+    }
+  </style>
+  <script>
+    // Keep the bulletin URL authoritative on a fresh load or reload.
+    if (location.hash === '#news-rumors' &&
+        performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') {
+      const previousRestoration = history.scrollRestoration;
+      history.scrollRestoration = 'manual';
+      const input = new AbortController();
+      for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'hashchange']) {
+        window.addEventListener(type, () => input.abort(), { passive: true, signal: input.signal });
+      }
+      window.addEventListener('load', async () => {
+        await document.fonts.ready;
+        requestAnimationFrame(() => {
+          if (!input.signal.aborted && location.hash === '#news-rumors') {
+            document.getElementById('news-rumors').scrollIntoView({ behavior: 'instant' });
+          }
+          input.abort();
+          history.scrollRestoration = previousRestoration;
+        });
+      }, { once: true });
+    }
+  </script>
 </head>
 
 <body data-no-sidemenu="true" class="guild-background">
@@ -56,34 +634,42 @@
 
     <main>
       <!-- 1. ヒーローセクション -->
-      <section id="hero">
-        <img src="../img/hachimaki.svg" class="hero-logo" alt="">
-        <div class="hero-content">
-          <p class="hero-eyebrow">ハーヴェス南郊・冒険者ギルド本部登録済</p>
-          <p class="hero-kicker">冒険者ギルド</p>
-          <h1>帝国の鉢巻</h1>
-          <h2>街の困りごとから、まだ見ぬ土地への旅まで。</h2>
-          <p class="hero-lead">ハーヴェス南郊を拠点に、依頼の仲介と冒険者の活動を支えています。調査、護衛、暮らしの手助け。一つひとつの仕事を、出発から帰還までお手伝いします。</p>
-          <div class="hero-actions" aria-label="主要なご案内">
+      <section id="hero" aria-labelledby="guild-name">
+        <div class="guild-intro">
+          <div class="guild-intro-copy">
+            <p class="hero-kicker">冒険者ギルド</p>
+            <h1 id="guild-name">帝国の鉢巻</h1>
+            <h2>はい、受付はこちらですよ～。</h2>
+            <p class="hero-lead">受付のゾロメ・ベストマンです。ハーヴェス南郊で、冒険者登録と依頼の仲介をしています。酒場や宿をお探しでしたら、施設案内をどうぞ。</p>
+          </div>
+          <figure class="guild-intro-photo">
+            <img src="img/hachimakiBG.png" alt="木のテーブルと椅子が並ぶ、帝国の鉢巻亭の酒場" width="998" height="668" fetchpriority="high">
+            <figcaption>帝国の鉢巻亭 1階・併設酒場</figcaption>
+          </figure>
+        </div>
+        <div class="guild-entry">
+          <div class="hero-actions">
+            <a class="hero-button hero-button-find" href="#requests">
+              <strong>依頼を探す</strong><small>募集中の仕事を見る</small><span aria-hidden="true">›</span>
+            </a>
             <a class="hero-button hero-button-primary" href="#commission-guide">
-              <span>仕事を依頼したい方へ</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+              <strong>仕事を依頼する</strong><small>相談・依頼書のご案内</small><span aria-hidden="true">›</span>
             </a>
             <a class="hero-button hero-button-secondary" href="#visitor-guide">
-              <span>冒険者として利用する</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+              <strong>初めての方へ</strong><small>登録・受注・報酬の精算</small><span aria-hidden="true">›</span>
             </a>
           </div>
-          <ul class="hero-trust-list" aria-label="ギルドの特徴">
-            <li>冒険者登録・依頼仲介</li>
-            <li>酒場・宿泊併設</li>
-            <li>遠征手配対応</li>
-          </ul>
+          <nav class="guild-quick-nav" aria-label="よく使う案内">
+            <a href="#guild-facilities">施設案内 <span aria-hidden="true">›</span></a>
+            <a href="#access">所在地・地図 <span aria-hidden="true">›</span></a>
+          </nav>
         </div>
       </section>
 
       <section id="commission-guide" class="content-section commission-guide" aria-labelledby="commission-title">
-        <div><p class="commission-eyebrow">REQUEST A SERVICE</p><h2 id="commission-title">お困りごとを、受付へ。</h2>
-          <p>調査・護衛・討伐から建物の修繕まで。まずは「何に困っているか」をお聞かせください。目的、場所、希望する期限、ご予算、分かっている危険を整理していただくと、ご相談が進めやすくなります。</p></div>
-        <div class="commission-actions"><a class="commission-button" href="request_form">依頼書を作成する <span aria-hidden="true">→</span></a><p>相談内容をまとめるための書式です。<br>受付で内容と条件を確認します。</p><a href="#access">所在地・周辺地図を見る</a></div>
+        <div><h2 id="commission-title">まずは、何にお困りか聞かせてください。</h2>
+          <p>調査や護衛、討伐、建物の修繕も扱っています。目的と場所、いつまでに必要か、ご予算を分かる範囲で書いてくださいね。危ないことが分かっていれば、それも先に。……出発してから聞くと、契約書から書き直しですので。</p></div>
+        <div class="commission-actions"><a class="commission-button" href="request_form">依頼書を作成する <span aria-hidden="true">→</span></a><p>書けるところからで大丈夫です。<br>内容と条件は受付で一緒に確認しますね。</p><a href="#access">所在地・周辺地図を見る</a></div>
       </section>
 
       <!-- 2. ギルド概要 -->
@@ -97,7 +683,7 @@
           <dl class="guild-status-grid">
             <div>
               <dt><i class="fa-solid fa-location-dot" aria-hidden="true"></i>所在地</dt>
-              <dd>ハーヴェス南郊・街の外れ<br><small>周辺地図 G8付近</small></dd>
+              <dd>ハーヴェス南郊・東門の外<br><small>周辺地図 G8付近</small></dd>
             </div>
             <div>
               <dt><i class="fa-solid fa-clock" aria-hidden="true"></i>通常受付</dt>
@@ -136,7 +722,7 @@
           </p>
         </div>
         <figure class="guild-exterior">
-          <img src="img/tatemono.png" alt="ハーヴェスの南郊に建つ冒険者ギルド「帝国の鉢巻」の外観" loading="lazy" decoding="async">
+          <img src="img/tatemono.png" width="1184" height="864" alt="ハーヴェスの南郊に建つ冒険者ギルド「帝国の鉢巻」の外観" loading="lazy" decoding="async">
           <figcaption>
             こちらが「帝国の鉢巻」の外観です。街の外れの開けた場所に建っているので、初めて来る方にも見つけやすいと思いますよ～。
           </figcaption>
@@ -147,7 +733,7 @@
       <section id="visitor-guide" class="content-section">
         <h2><i class="fa-solid fa-compass"></i>初めて利用される方へ</h2>
         <p class="section-desc">
-          冒険者登録から依頼達成後の精算まで、基本的な流れをご案内します。分からないことは受付で聞いてくださいね。最初から全部覚えてこなくても大丈夫ですよ～。
+          初めての冒険者さんは、まず受付で登録をお願いします。依頼を引き受けてから、帰ってきて報酬を受け取るまでの流れも載せておきました。全部覚えてから来なくても大丈夫ですよ～。
         </p>
         <div class="service-guide-grid">
           <article class="service-guide-card">
@@ -242,111 +828,103 @@
 
       <!-- 4. 依頼一覧 -->
       <section id="requests" class="content-section">
-        <h2><i class="fa-solid fa-bullhorn"></i>募集中依頼です～</h2>
-        <div id="active-request-list" class="card-container request-list expandable-content request-list-collapsed">
-          <div class="request-card">
-            <div class="request-card-header">
-              <h3>蛮族退治</h3>
+        <h2><i class="fa-solid fa-bullhorn"></i>募集中の依頼</h2>
+        <p class="section-desc">レベルの目安と報酬を見比べて、気になる依頼を開いてくださいね。</p>
+        <div id="active-request-list" class="request-postings request-list-collapsed">
+          <details class="request-posting">
+            <summary>
+              <span class="request-posting-title"><strong>蛮族退治</strong><small>依頼人 チェルシー・ソロウ</small></span>
+              <span class="request-fact"><small>目安Lv</small> <strong>1～2</strong></span>
+              <span class="request-fact"><small>報酬</small> <strong>500ガメル</strong></span>
               <span class="request-status available">募集中</span>
-            </div>
-            <p class="request-meta"><strong>依頼人:</strong> チェルシー・ソロウ | <strong>報酬:</strong> 500ガメル |
-              <strong>Lv:</strong>
-              1～2
-            </p>
-            <p class="request-desc">
-              「この近くに蛮族が棲みつき、こちらの様子をうかがっているようなのです。何度追い払っても、どこからかすぐに現れて困っています」「いつ襲ってくるか不安なので、拠点を見つけて退治をお願いします」</p>
-          </div>
-          <div class="request-card">
-            <div class="request-card-header">
-              <h3>建造物修理</h3>
+              <span class="request-posting-toggle" aria-hidden="true"></span>
+            </summary>
+            <p class="request-desc">「この近くに蛮族が棲みつき、こちらの様子をうかがっているようなのです。何度追い払っても、どこからかすぐに現れて困っています」「いつ襲ってくるか不安なので、拠点を見つけて退治をお願いします」</p>
+          </details>
+          <details class="request-posting">
+            <summary>
+              <span class="request-posting-title"><strong>建造物修理</strong><small>依頼人 ブロン・ビュール</small></span>
+              <span class="request-fact"><small>目安Lv</small> <strong>3～4</strong></span>
+              <span class="request-fact"><small>報酬</small> <strong>1,500ガメル</strong></span>
               <span class="request-status available">募集中</span>
-            </div>
-            <p class="request-meta"><strong>依頼人:</strong> ブロン・ビュール | <strong>報酬:</strong> 1,500ガメル |
-              <strong>Lv:</strong>
-              3～4
-            </p>
-            <p class="request-desc">
-              「町はずれにある、宗教的に重要な建物が最近魔物に攻撃され、壊れている。どうやら自分の棲み処として使いやすくしているようです。これを修理し、もしまた魔物に襲われたなら討伐してください」</p>
-          </div>
-          <div class="request-card">
-            <div class="request-card-header">
-              <h3>舞姫の護送</h3>
+              <span class="request-posting-toggle" aria-hidden="true"></span>
+            </summary>
+            <p class="request-desc">「町はずれにある、宗教的に重要な建物が最近魔物に攻撃され、壊れている。どうやら自分の棲み処として使いやすくしているようです。これを修理し、もしまた魔物に襲われたなら討伐してください」</p>
+          </details>
+          <details class="request-posting">
+            <summary>
+              <span class="request-posting-title"><strong>舞姫の護送</strong><small>依頼人 ドルネシア</small></span>
+              <span class="request-fact"><small>目安Lv</small> <strong>5～6</strong></span>
+              <span class="request-fact"><small>報酬</small> <strong>3,000ガメル</strong></span>
               <span class="request-status available">募集中</span>
-            </div>
-            <p class="request-meta"><strong>依頼人:</strong> ドルネシア | <strong>報酬:</strong> 3,000ガメル | <strong>Lv:</strong>
-              5～6
-            </p>
+              <span class="request-posting-toggle" aria-hidden="true"></span>
+            </summary>
             <p class="request-desc">「舞台の一環で隣国を訪ねる必要ができた。でも道中には、放置された魔動機が暴走しているエリアがある。護衛を頼めるかな？」</p>
-          </div>
-          <div class="request-card">
-            <div class="request-card-header">
-              <h3>闇ギルドに潜入！</h3>
+          </details>
+          <details class="request-posting">
+            <summary>
+              <span class="request-posting-title"><strong>闇ギルドに潜入！</strong><small>依頼人 ニコ</small></span>
+              <span class="request-fact"><small>目安Lv</small> <strong>7～8</strong></span>
+              <span class="request-fact"><small>報酬</small> <strong>4,500ガメル</strong></span>
               <span class="request-status available">募集中</span>
-            </div>
-            <p class="request-meta"><strong>依頼人:</strong> ニコ | <strong>報酬:</strong> 4,500ガメル | <strong>Lv:</strong>
-              7～8
-            </p>
+              <span class="request-posting-toggle" aria-hidden="true"></span>
+            </summary>
             <p class="request-desc">「最近、非公認のギルド（通称・闇ギルド）が街の権力者と癒着しているらしい。親玉を見つけて逮捕してくれ」</p>
-          </div>
-          <div class="request-card">
-            <div class="request-card-header">
-              <h3>小包の配達</h3>
+          </details>
+          <details class="request-posting">
+            <summary>
+              <span class="request-posting-title"><strong>小包の配達</strong><small>依頼人 ルヴェリカ</small></span>
+              <span class="request-fact"><small>目安Lv</small> <strong>3～4</strong></span>
+              <span class="request-fact"><small>報酬</small> <strong>1,000ガメル</strong></span>
               <span class="request-status available">募集中</span>
-            </div>
-            <p class="request-meta"><strong>依頼人:</strong> ルヴェリカ | <strong>報酬:</strong> 1,000ガメル | <strong>Lv:</strong>
-              3～4
-            </p>
+              <span class="request-posting-toggle" aria-hidden="true"></span>
+            </summary>
             <p class="request-desc">「この小包を友人のもとまで配達してもらいたい。ただ、道中には凶暴な獣が出没するから気をつけて」</p>
-          </div>
-          <div class="request-card">
-            <div class="request-card-header">
-              <h3>邪教の調査</h3>
+          </details>
+          <details class="request-posting">
+            <summary>
+              <span class="request-posting-title"><strong>邪教の調査</strong><small>依頼人 ブロン・ビュール</small></span>
+              <span class="request-fact"><small>目安Lv</small> <strong>5～6</strong></span>
+              <span class="request-fact"><small>報酬</small> <strong>3,000ガメル</strong></span>
               <span class="request-status available">募集中</span>
-            </div>
-            <p class="request-meta"><strong>依頼人:</strong> ブロン・ビュール | <strong>報酬:</strong> 3,000ガメル |
-              <strong>Lv:</strong>
-              5～6
-            </p>
-            <p class="request-desc">
-              「街で邪教の神官が人々をたぶらかしている。奴はこれまでに何人も生贄として殺しています。犯人を特定し、止めてください。最悪、命を奪うことになっても仕方ありませんが、もし生きたまま捕縛できたなら、報酬を上乗せいたします」
-            </p>
-          </div>
-          <div class="request-card">
-            <div class="request-card-header">
-              <h3>同志を救え！</h3>
+              <span class="request-posting-toggle" aria-hidden="true"></span>
+            </summary>
+            <p class="request-desc">「街で邪教の神官が人々をたぶらかしている。奴はこれまでに何人も生贄として殺しています。犯人を特定し、止めてください。最悪、命を奪うことになっても仕方ありませんが、もし生きたまま捕縛できたなら、報酬を上乗せいたします」</p>
+          </details>
+          <details class="request-posting">
+            <summary>
+              <span class="request-posting-title"><strong>同志を救え！</strong><small>依頼人 イシドア</small></span>
+              <span class="request-fact"><small>目安Lv</small> <strong>7～8</strong></span>
+              <span class="request-fact"><small>報酬</small> <strong>4,500ガメル</strong></span>
               <span class="request-status available">募集中</span>
-            </div>
-            <p class="request-meta"><strong>依頼人:</strong> イシドア | <strong>報酬:</strong> 4,500ガメル | <strong>Lv:</strong>
-              7～8
-            </p>
+              <span class="request-posting-toggle" aria-hidden="true"></span>
+            </summary>
             <p class="request-desc">「森の中の遺跡へ出かけた冒険者が戻ってこない。消息を確認しに行き、生きていたなら連れ戻してほしい」</p>
-          </div>
-          <div class="request-card">
-            <div class="request-card-header">
-              <h3>魔獣の棲み処</h3>
+          </details>
+          <details class="request-posting">
+            <summary>
+              <span class="request-posting-title"><strong>魔獣の棲み処</strong><small>依頼人 ドノヴァン・D・ドーン</small></span>
+              <span class="request-fact"><small>目安Lv</small> <strong>9～</strong></span>
+              <span class="request-fact"><small>報酬</small> <strong>7,000ガメル</strong></span>
               <span class="request-status available">募集中</span>
-            </div>
-            <p class="request-meta"><strong>依頼人:</strong> ドノヴァン・D・ドーン | <strong>報酬:</strong> 7,000ガメル |
-              <strong>Lv:</strong> 9～
-            </p>
+              <span class="request-posting-toggle" aria-hidden="true"></span>
+            </summary>
             <p class="request-desc">「交易路の途中にある遺跡に、魔獣が棲みついてしまった。商人たちを片っ端から襲う凶暴な魔物だが、どうにかして倒してほしい」</p>
-          </div>
-          <div class="request-card">
-            <div class="request-card-header">
-              <h3>ヒドラ討伐ソロ！</h3>
+          </details>
+          <details class="request-posting">
+            <summary>
+              <span class="request-posting-title"><strong>ヒドラ討伐ソロ！</strong><small>依頼人 ？？？</small></span>
+              <span class="request-fact"><small>目安Lv</small> <strong>12～</strong><small class="request-party">1人限定</small></span>
+              <span class="request-fact"><small>報酬</small> <strong>4,000ガメル</strong></span>
               <span class="request-status available">募集中</span>
-            </div>
-            <p class="request-meta"><strong>依頼人:</strong> ？？？ | <strong>報酬:</strong> 4,000ガメル | <strong>人数:</strong>
-              1人限定
-              |
-              <strong>Lv:</strong> 12～
-            </p>
+              <span class="request-posting-toggle" aria-hidden="true"></span>
+            </summary>
             <p class="request-desc">「ヒドラがあちこちで出現している。費用や環境の問題で、1人しか呼べない。助けてほしい。」</p>
-          </div>
+          </details>
         </div>
         <button class="content-expand-button" type="button" aria-expanded="false"
           aria-controls="active-request-list" data-expand-label="募集中依頼をすべて見る"
-          data-collapse-label="依頼を閉じる">
+          data-collapse-label="表示を最初の4件に戻す">
           <span>募集中依頼をすべて見る</span>
           <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
         </button>
@@ -388,9 +966,6 @@
         <div id="activity-archive" class="completed-requests-panel">
           <header class="regional-news-header completed-requests-header">
             <div>
-              <p class="regional-news-kicker completed-requests-kicker">
-                <i class="fa-solid fa-book-bookmark" aria-hidden="true"></i> GUILD ARCHIVE
-              </p>
               <h3 class="completed-requests-heading">達成済み依頼</h3>
             </div>
             <p>当ギルドで受注・仲介した依頼の報告書です。冒険者さんたちの功績と、次の依頼に役立つ記録を保管しています。</p>
@@ -481,9 +1056,25 @@
 
           <div id="completed-request-list"
             class="card-container request-list completed-request-list expandable-content completed-request-list-collapsed">
+            <div class="request-card" style="order: 93;">
+              <div class="request-card-header">
+                <h3>近郊の魔動機文明遺跡の調査</h3>
+                <span class="request-status unavailable">達成済</span>
+              </div>
+              <p class="request-meta"><strong>参加者</strong><span>エルヴィン・ハンス・カリウス、ジェームス・カネサダ、グリージア・C・アンターレス、イデアン・ヒルブレィド</span></p>
+              <p class="request-desc">街から歩いて約四時間の遺跡を調べていただきました。冒険者さんたちは魔動機文明時代の品々を持ち帰り、回収品は鑑定に回すことになりました。近郊ではほかにも遺跡が見つかっているそうです。次の調査に興味のある方は、受付へどうぞ。</p>
+            </div>
+            <div class="request-card" style="order: 96;">
+              <div class="request-card-header">
+                <h3>セイラム・ショーの調査と護衛</h3>
+                <span class="request-status unavailable">達成済</span>
+              </div>
+              <p class="request-meta"><strong>参加者</strong><span>ゾロメ・ベストマン、コルヴォ、クルム</span></p>
+              <p class="request-desc">サエッタ・マッキさんから、旅芸人一座「セイラム・ショー」の座長が亡くなった件の調査と護衛をお引き受けしました。私も調査に加わり、冒険者さんたちと一緒に事件の経緯を突き止めました。その後、新たな死者を出さずに依頼を終え、報酬の精算も済んでいます。</p>
+            </div>
             <div class="request-card" style="order: 83;">
               <div class="request-card-header"><h3>ユーシズへの送迎</h3><span class="request-status unavailable">達成済</span></div>
-              <p class="request-meta"><strong>達成者:</strong> ペディ・バウハウス</p>
+              <p class="request-meta"><strong>参加者</strong><span>ペディ・バウハウス</span></p>
               <p class="request-desc">サロメさんを魔動機バイクでユーシズへ送り届けた依頼です。当ギルドが依頼の紹介と旅費の負担を行い、帰還後の報告・精算まで完了しました。</p>
             </div>
             <div class="request-card" style="order: 21;">
@@ -491,7 +1082,7 @@
                 <h3>帝路追想 スターダストアビス</h3>
                 <span class="request-status unavailable">達成済</span>
               </div>
-              <p class="request-meta"><strong>達成者:</strong> ミカ・ニシナ | <strong>脅威度:</strong> 不明</p>
+              <p class="request-meta"><strong>参加者</strong><span>ミカ・ニシナ</span></p>
               <p class="request-desc">
                 ギルドの地下に突然現れた奈落の魔域の調査と鎮圧です。ニシナさんが自ら出向いて、過去の冒険の記憶が形になったっていう脅威を退けて、ギルドの危機を救ったそうです。<br><small>（でも、この一件でかかった経費は4万ガメルを超えて、ギルドの財政をさらに圧迫したって聞いてます…本当に大丈夫なんですかね…）</small>
               </p>
@@ -501,7 +1092,7 @@
                 <h3>お前らvs邪教</h3>
                 <span class="request-status unavailable">達成済</span>
               </div>
-              <p class="request-meta"><strong>達成者:</strong> フランキー, ラリッサ, コルヴォ, ベニート, セルベル</p>
+              <p class="request-meta"><strong>参加者</strong><span>フランキー、ラリッサ、コルヴォ、ベニート、セルベル</span></p>
               <p class="request-desc">
                 「雷の教団」って名乗る邪教の団体を討伐した依頼ですね。キルヒア神殿からの依頼で、冒険者さんたちが見事な連携で教祖のチスって人を捕まえて、その野望を打ち砕いたそうです。私もこの依頼の受付をしたんですよ～！皆さん、すごく強かったです…。
               </p>
@@ -511,7 +1102,7 @@
                 <h3>ヒドラ討伐ソロ！</h3>
                 <span class="request-status unavailable">達成済</span>
               </div>
-              <p class="request-meta"><strong>達成者:</strong> アーデルハイト, ミカ・ニシナ, スヴェトラーナ, 他</p>
+              <p class="request-meta"><strong>参加者</strong><span>アーデルハイト、ミカ・ニシナ、スヴェトラーナ、他</span></p>
               <p class="request-desc">
                 色々な理由で発生する、すっごく難しい単独任務です。ギルドの強い冒険者さんたちがこれに挑戦して、見事に撃退した記録がいくつか残ってるみたいです。腕に自信のある方は、次の脅威に備えておいてくださいね。
               </p>
@@ -521,9 +1112,8 @@
                 <h3>侭造幻域 ベネポレンス</h3>
                 <span class="request-status unavailable">達成済</span>
               </div>
-              <p class="request-meta"><strong>記録:</strong> 三次にわたる試験運用</p>
               <p class="request-desc">
-                ジンとかいう変なんが作り出した、人工的な訓練領域の踏破記録です。贈り物や札を選びながら進む妙な仕組みで、なぜか道中には毎回、色々な姿のジンが出ます。意味が分かりません。
+                ジンとかいう変なんが作り出した、人工的な訓練領域で、三次にわたる試験運用を行った記録です。贈り物や札を選びながら進む妙な仕組みで、なぜか道中には毎回、色々な姿のジンが出ます。意味が分かりません。
               </p>
               <ol class="request-series-list">
                 <li><strong>A隊：</strong>冒険者として初陣の私を含めたパーティで最深部を踏破しました。もう二度と行きたくないです。</li>
@@ -536,7 +1126,7 @@
                 <h3>或る深き冥海の底に</h3>
                 <span class="request-status unavailable">達成済</span>
               </div>
-              <p class="request-meta"><strong>達成者:</strong> パルサリ, アレクサンドラ, ファイナ, アルク, リーシャン</p>
+              <p class="request-meta"><strong>参加者</strong><span>パルサリ、アレクサンドラ、ファイナ、アルク、リーシャン</span></p>
               <p class="request-desc">
                 ドーデン地方で行われた、修復済みの潜水艦の試運転と海底調査です。航行中に予期せぬ奈落の魔域へ巻き込まれたものの、冒険者さんたちは無事に魔域を破壊し、潜水艦も修理できる程度の損傷で帰港しました。往復の送迎には、まりちゃんの私物の飛空艇が使われたそうです。……はい、私物です。
               </p>
@@ -546,7 +1136,7 @@
                 <h3>遺跡は微睡む</h3>
                 <span class="request-status unavailable">達成済</span>
               </div>
-              <p class="request-meta"><strong>達成者:</strong> テオドラ, レズナー, イーリス・ドラクネス, イヴェリーナ</p>
+              <p class="request-meta"><strong>参加者</strong><span>テオドラ、レズナー、イーリス・ドラクネス、イヴェリーナ</span></p>
               <p class="request-desc">
                 ギルドで実力の近い冒険者さんを募り、即席のパーティを編成して行った遺跡調査です。未確認の脅威に遭遇する厳しい調査となりましたが、全員が遺跡を脱出し、発見した品も持ち帰ることができました。脱出後に接続坑道が崩落したため、現在は同じ経路から立ち入ることができません。
               </p>
@@ -556,7 +1146,7 @@
                 <h3>孤児院の建造物修理</h3>
                 <span class="request-status unavailable">達成済</span>
               </div>
-              <p class="request-meta"><strong>達成者:</strong> シクロ, ペディ, イセル, ベニート＝カルミノット</p>
+              <p class="request-meta"><strong>参加者</strong><span>シクロ、ペディ、イセル、ベニート＝カルミノット</span></p>
               <p class="request-desc">
                 街外れの孤児院を修理し、建物を棲み処にしようとしていた魔物を討伐した依頼です。皆さんの作業によって、孤児院は傷ひとつない状態まで再建されました。魔物退治だけでなく、こういう地道な仕事もきっちりこなしてくださるのは、とてもありがたいですねぇ。
               </p>
@@ -566,7 +1156,7 @@
                 <h3>コルト・コーリーヴス氷下遺跡</h3>
                 <span class="request-status unavailable">達成済</span>
               </div>
-              <p class="request-meta"><strong>達成者:</strong> マゼリィ, ビゴ・ジーロット, ダダンダラム, ダスク, リルファーデ・フランツィスカ, ファウナ</p>
+              <p class="request-meta"><strong>参加者</strong><span>マゼリィ、ビゴ・ジーロット、ダダンダラム、ダスク、リルファーデ・フランツィスカ、ファウナ</span></p>
               <p class="request-desc">
                 リリさんからの依頼で、氷海の海底に発見された「遺跡」を調査した記録です。極寒と水中活動、正体不明の生物という厳しい環境を乗り越えた結果、遺跡だと思われていたものが、魔動機文明時代の巨大な潜水艦だと判明しました。現在ギルドで運用している潜水艦を発見した、記念すべき依頼ですね。
               </p>
@@ -576,7 +1166,7 @@
                 <h3>ユーニーズ浮遊島群と神殿</h3>
                 <span class="request-status unavailable">達成済</span>
               </div>
-              <p class="request-meta"><strong>達成者:</strong> ダダンダラム, ダスク, ハンナ, ケイル, フィアンマ・トポリーナ, シロベル・ノイハウス</p>
+              <p class="request-meta"><strong>参加者</strong><span>ダダンダラム、ダスク、ハンナ、ケイル、フィアンマ・トポリーナ、シロベル・ノイハウス</span></p>
               <p class="request-desc">
                 修復を終えた飛空艇で雲海へ向かい、ユーニーズ浮遊島群に残された神殿を調査した依頼です。地上では見られない植物や遺構を確認し、神殿に現れた危険な存在を退けて全員無事に帰還しました。飛空艇を使った遠征の、初期の重要な活動記録でもあります。
               </p>
@@ -586,7 +1176,7 @@
                 <h3>間違いなく簡単ではないお仕事</h3>
                 <span class="request-status unavailable">達成済</span>
               </div>
-              <p class="request-meta"><strong>達成者:</strong> ウィル・バトラー, ストリクス・ニュー・ラヴドロップ, マケマケ・フアヘキリ, アイシャ・リーランド・フェルグリス</p>
+              <p class="request-meta"><strong>参加者</strong><span>ウィル・バトラー、ストリクス・ニュー・ラヴドロップ、マケマケ・フアヘキリ、アイシャ・リーランド・フェルグリス</span></p>
               <p class="request-desc">
                 ギルドが高位の冒険者さんを募って行った、未調査の浮遊大陸と遺跡の探索です。数々の脅威を退け、遺物と調査結果を持ち帰ることには成功しました。なお、「絶対に浮遊大陸を損傷させないこと」という注意事項については……大陸が海底へ沈んだため、達成とは申し上げにくいです。ポラリスさんは三日ほど泣きながら仕事をしていました。
               </p>
@@ -596,7 +1186,7 @@
                 <h3>絡め取られた王の遺跡</h3>
                 <span class="request-status unavailable">達成済</span>
               </div>
-              <p class="request-meta"><strong>達成者:</strong> セン, キスタ, セディナ, サイドクロウ, リョウ・カイ</p>
+              <p class="request-meta"><strong>参加者</strong><span>セン、キスタ、セディナ、サイドクロウ、リョウ・カイ</span></p>
               <p class="request-desc">
                 ソラーグ近郊の島にある、巨大な蜘蛛の魔物に占拠された遺跡を調査・解放した遠征依頼です。ギルドから旅費と支給品を手配し、現地までの案内も用意しました。冒険者さんたちは蜘蛛の群れとその女王を退け、遺跡に残されていた財宝を持ち帰っています。遠方依頼の手配は、まりちゃんが担当されました。
               </p>
@@ -606,7 +1196,7 @@
                 <h3>卓スタダの作り方：ボックス編</h3>
                 <span class="request-status unavailable">達成済</span>
               </div>
-              <p class="request-meta"><strong>達成者:</strong> ベニート＝カルミノット, コルヴォ, イセル, マドスティック, マゼリィ, カクト</p>
+              <p class="request-meta"><strong>参加者</strong><span>ベニート＝カルミノット、コルヴォ、イセル、マドスティック、マゼリィ、カクト</span></p>
               <p class="request-desc">
                 次回のスタートダッシュ企画を目前にして、配布用ボックスの中身が足りないことが判明したため、必要物資を期限内かつ予算内で集めてもらった依頼です。各地での仕入れや交渉、道中の事故まで乗り越え、企画を無事に再開できるだけの品を確保してくださいました。……在庫確認は、もう少し早くやってほしいものです。
               </p>
@@ -616,7 +1206,7 @@
                 <h3>廃遺徴収 アーカイブ・レポジトリ</h3>
                 <span class="request-status unavailable">達成済</span>
               </div>
-              <p class="request-meta"><strong>達成者:</strong> コルヴォ, ベニート＝カルミノット, イセル, ファイナ, パリス・アートソン, 他</p>
+              <p class="request-meta"><strong>参加者</strong><span>コルヴォ、ベニート＝カルミノット、イセル、ファイナ、パリス・アートソン、他</span></p>
               <p class="request-desc">
                 近隣の「鉢巻事務所」と共同で行った、魔動機文明時代の研究施設「アーカイブ・レポジトリ」の調査と遺物回収です。危険な魔動機や遺跡の防衛機構を突破し、価値ある記録や物品を回収しました。拾ってきた用途不明品は、ギルドへ持ち込む前に鉢巻事務所で鑑定してもらえると、経理としては大変助かります。
               </p>
@@ -626,7 +1216,7 @@
                 <h3>潜入！ 海賊島</h3>
                 <span class="request-status unavailable">達成済</span>
               </div>
-              <p class="request-meta"><strong>達成者:</strong> ペディ, ダスク, ファイナ, ロムス・サンクトリード</p>
+              <p class="request-meta"><strong>参加者</strong><span>ペディ、ダスク、ファイナ、ロムス・サンクトリード</span></p>
               <p class="request-desc">
                 ハーヴェス王国海軍からの募集を、当ギルドが仲介した海賊対策任務です。人族とアンデッドが混在する海賊艦隊との海戦を経て、奈落の魔域に隠された海賊島へ潜入。首領を討ち、捕らわれていた人々を救出しました。個人参加の方々をまりちゃんがパーティへまとめ、支給品と報酬の精算まで担当されています。
               </p>
@@ -636,7 +1226,7 @@
                 <h3>遺跡探索は歩いてやってくる</h3>
                 <span class="request-status unavailable">達成済</span>
               </div>
-              <p class="request-meta"><strong>達成者:</strong> フォルクローロ・モンタヴィオ, ガノ・D・ドロF, キャニー・イェンセン, マーカス・ヴァルグレイ</p>
+              <p class="request-meta"><strong>参加者</strong><span>フォルクローロ・モンタヴィオ、ガノ・D・ドロF、キャニー・イェンセン、マーカス・ヴァルグレイ</span></p>
               <p class="request-desc">
                 遺跡の管理を続けていたルーンフォーク、レリーナさんご本人がギルドまで依頼に来られた一件です。占拠されたシェルターを奪還し、内部で発生していた奈落の魔域も破壊しました。回収された危険なキーカードはギルドが買い取り、外部へ流出しないよう保管しています。こういう品は、さすがに店頭販売できませんからね。
               </p>
@@ -646,7 +1236,7 @@
                 <h3>涙が出るほどおいしい料理</h3>
                 <span class="request-status unavailable">達成済</span>
               </div>
-              <p class="request-meta"><strong>達成者:</strong> ゾロメ, パパイヤ, “無能の”リゥリー, イセル, ネーベル, ノア・リュシアン</p>
+              <p class="request-meta"><strong>参加者</strong><span>ゾロメ、パパイヤ、“無能の”リゥリー、イセル、ネーベル、ノア・リュシアン</span></p>
               <p class="request-desc">
                 新規開店予定の料理店から持ち込まれた、未着となった特別な食材を捜索する緊急依頼です。聞き込みの末に食材を奪った一団を突き止め、危険な魔物からも材料を確保して、期限内に店主へ届けました。依頼人から振る舞われた料理は、本当に涙が出るほどおいしかったです。……一皿の推定価格を聞いて、別の意味でも涙が出そうでしたけど。
               </p>
@@ -673,6 +1263,22 @@
           </header>
 
           <div id="regional-news-list" class="regional-news-grid expandable-content regional-news-list-collapsed">
+            <article class="regional-news-article">
+              <div class="regional-news-labels"><span class="regional-news-status resolved">護衛対象は無事</span></div>
+              <div class="regional-news-body">
+                <p class="regional-news-source">護衛に参加した職員の報告</p>
+                <h4>市民音楽祭が中止、出演者らは無事</h4>
+                <p>市民音楽祭で魔神使いによる騒ぎが起き、公演は中止になりました。護衛を頼まれていたノナ・セキグチさんとフィンカさんは無事で、市民にも死者は出ませんでした。私も依頼書を用意して、護衛に加わっています。</p>
+              </div>
+            </article>
+            <article class="regional-news-article">
+              <div class="regional-news-labels"><span class="regional-news-region">キングスフォール</span><span class="regional-news-status resolved">収束</span></div>
+              <div class="regional-news-body">
+                <p class="regional-news-source">現地での冒険者の活動記録</p>
+                <h4>大鉄道祭を控えた街で戦車騒動</h4>
+                <p>キングスフォールで戦車が交戦する騒ぎがありました。相手の戦車が停止した後、現地の冒険者ギルドの関係者が集まり、戦闘に加わった冒険者さんたちは保護されています。</p>
+              </div>
+            </article>
             <article class="regional-news-article">
               <div class="regional-news-labels"><span class="regional-news-region">エルゲ地方・ノ・クレタ</span><span class="regional-news-status resolved">護衛対象を救出</span></div>
               <div class="regional-news-body"><p class="regional-news-source">遠方での冒険者の活動記録</p><h4>貴族家の対立に巻き込まれた二人を、街の外へ</h4>
@@ -846,6 +1452,12 @@
       <!-- 5. お知らせとウワサ -->
       <section id="news-rumors" class="content-section">
         <h2><i class="fa-solid fa-map-pin"></i>ギルド掲示板</h2>
+        <div class="guild-history-note">
+          <h3>新しく所属された冒険者さん</h3>
+          <p>いくつかのギルドを見て回っていたクリステン・ライトさんと、護衛のネイルズ・フラジャイルさんが、当ギルドに所属されました。お二人の登録は私が受付でお手伝いしました。これからよろしくお願いしますね～。</p>
+          <h3>アサイラム諸島での夏の活動</h3>
+          <p>ニシナさんからの仕事や休暇で、冒険者さんたちがアサイラム諸島を訪れました。仕事で渡った方も、お休みで渡った方もいらっしゃいます。</p>
+        </div>
         <article class="guild-diary-feature">
           <header>
             <p><i class="fa-solid fa-book-open" aria-hidden="true"></i> GUILD DAYBOOK</p>
@@ -1117,10 +1729,6 @@
       <section id="staff" class="content-section">
         <h2><i class="fa-solid fa-users-gear"></i>ギルドスタッフ</h2>
         <p class="section-desc">受付・契約・精算から、遠征の準備や日々の施設運営まで、職員が分担してお手伝いします。</p>
-        <details class="staff-support"><summary>外回り・裏方の職員紹介</summary>
-          <p><strong>トキワ・アベ＝アンティリーズさん</strong> — 人間／レベル2。卓スタダ用アイテムの取り寄せなど、外回りの物資調達を担当しています。勢いのある方ですが、仕入れの数量と予算は確認をお願いしますね。</p>
-          <p><strong>シンク・カイ＝ダークライターさん</strong> — 人間／レベル2。裏方の業務に加え、職員の食事も用意してくださいます。余った食材を活用するなど、日々の運営を丁寧に支えている方です。</p>
-        </details>
         <div class="card-container">
           <div class="member-card" data-adventurer-level="13"
             data-profile-sections="冒険者として|ギルドマスターとして|気前のよさと赤字|戦闘">
@@ -1203,7 +1811,25 @@
             <h3 class="character-name">ゾロメ・ベストマン</h3>
             <p class="character-job">人間 / 事務員 (新卒)・天地使い</p>
             <p class="member-desc">
-              ギルドの事務員、ゾロメ・ベストマンです。魔法学園を卒業した18歳の新卒で、受付、契約書、記録管理、報酬の精算、予算管理や物資調達を担当しています。会議の議事録や、鉢巻事務所との鑑定品の受け渡しも業務のひとつです。冒険者としてはレベル6。天地使い・妖精使いとして依頼や救援に加わることもありますが、普段のご相談は受付へお願いしますね。
+              ギルドの事務員、ゾロメ・ベストマンです。魔法学園を卒業した18歳の新卒で、受付、契約書、記録管理、報酬の精算、予算管理や物資調達を担当しています。会議の議事録や、鉢巻事務所との鑑定品の受け渡しも業務のひとつです。以前はアリシアさんに鑑定をお願いした〈レポーティング・コスメボックス（緑）〉を、鑑定証書と一緒に受け取りました。冒険者としてはレベル6。天地使い・妖精使いとして依頼や救援に加わることもありますが、普段のご相談は受付へお願いしますね。
+            </p>
+          </div>
+          <div id="staff-kai" class="member-card" data-adventurer-level="2" data-profile-sections="担当業務">
+            <img src="https://storage.ccfolia-cdn.net/users/NeaHf2XCQ4RTWIb3r0EOKpcsQhF2/files/18284cb638fbed952d05b63befda606c05d3ff1981e28d68f8e48d65b9c66c65?t=1787223584842"
+              alt="シンク・カイ＝ダークライターの立ち絵" loading="lazy" decoding="async">
+            <h3 class="character-name">シンク・カイ＝ダークライター</h3>
+            <p class="character-job">人間 / ギルド職員（裏方）</p>
+            <p class="member-desc">
+              裏方の業務に加え、職員の食事も用意してくださいます。余った食材も上手に使って、日々の運営を支えてくださる方です。午前の応対で私がくたびれていたときには、休憩に合わせてスープを作ってくださいました。
+            </p>
+          </div>
+          <div id="staff-abe" class="member-card" data-adventurer-level="2" data-profile-sections="担当業務">
+            <img src="https://storage.ccfolia-cdn.net/users/NeaHf2XCQ4RTWIb3r0EOKpcsQhF2/files/49a941b0b22683d45eab312f70882ff1fe817fc084a1756509e286b3a43e35c4?t=1787223065674"
+              alt="トキワ・アベ＝アンティリーズの立ち絵" loading="lazy" decoding="async">
+            <h3 class="character-name">トキワ・アベ＝アンティリーズ</h3>
+            <p class="character-job">人間 / ギルド職員（物資調達）</p>
+            <p class="member-desc">
+              卓スタダ用の品の取り寄せなど、外回りの物資調達を担当しています。急に午後の業務を引き継いだときは、カイさんと一緒に私を手伝ってくださいました。勢いのある方ですが、仕入れの数量と予算は確認をお願いしますね。
             </p>
           </div>
           <div id="staff-mari" class="member-card" data-adventurer-level="??"
@@ -1407,7 +2033,7 @@
         </p>
         <p class="guild-location-note">
           <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
-          <strong>ギルドの所在地：</strong>ハーヴェス南側の郊外、地図でいうと<strong>G8付近から南へ抜けたあたり</strong>です。街の外れの開けた場所にありますので、初めて来る方は道に迷わないよう気をつけてくださいね～。
+          <strong>ギルドの所在地：</strong>ハーヴェス南郊、<strong>東門を出た先の街外れ（周辺地図G8付近）</strong>です。街の外れの開けた場所にありますので、初めて来る方は道に迷わないよう気をつけてくださいね～。
         </p>
 
         <div id="location-details">

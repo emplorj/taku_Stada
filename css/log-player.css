@@ -14,6 +14,29 @@ body.log-player-page .main-content {
   user-select: none;
 }
 
+#player-loading {
+  box-sizing: border-box;
+  min-height: clamp(260px, 52vh, 520px);
+  padding: 32px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  border: 1px solid #4a5c9a;
+  border-radius: 10px;
+  background: radial-gradient(ellipse at center, #203968, #0d1a50);
+  color: #d7e9ff;
+  text-align: center;
+}
+#player-loading[hidden] { display: none; }
+#player-loading p { margin: 0; }
+.player-loading-title { font-size: 1.15rem; }
+#player-loading-detail { font-size: .85rem; color: #b8c9e4; }
+@media (prefers-reduced-motion: reduce) {
+  #player-loading .archive-loading-spinner { animation: none; }
+}
+
 /* 全体レイアウト調整（1080pでスクロール抑制） */
 .main-content {
   padding-top: 20px;
@@ -87,6 +110,9 @@ body.log-player-page .main-content {
   color: #cfe3ff;
   font-size: 0.95em;
 }
+#archive-status { margin: 8px 0; color: #cfe3ff; font-size: .9em; }
+#archive-status[hidden] { display: none; }
+#archive-status[data-state="error"] { color: #ffb6b6; }
 
 /* テキスト貼り付けエリア */
 .paste-section {

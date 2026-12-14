@@ -86,7 +86,7 @@
         </section>
 
         <section id="coappearances" aria-labelledby="coappearance-title">
-            <h2 id="coappearance-title" class="start-title">こいつらマブだろ？ <small>共演マップ</small></h2>
+            <h2 id="coappearance-title" class="start-title">PC・PL共演マップ</h2>
             <div class="plain-text-block intro-block co-intro">
                 <p>この二人、どこで一緒だったっけ？ 気になるPCやPLから、共演・同卓の記録をたどってみよう。</p>
                 <button type="button" class="hoha" data-co-toggle aria-expanded="false" aria-controls="coappearance-panel">共演マップを開く</button>
@@ -197,7 +197,7 @@
         </div>
 
         <h2 id="color-codes-section" class="start-title">スタダのキャラ紹介とかで、共通規格として用いているTRPGシステムと色の組み合わせ</h2>
-        <div class="plain-text-block intro-block">
+        <div class="plain-text-block intro-block color-reference">
             <ul class="color-code-list" id="trpg-color-list"></ul>
             <p>Q.普通の青って使わないん？<br>A. その他が青になりがち。</p>
         </div>
@@ -326,14 +326,14 @@
                         cssVar: "--color-ar",
                     },
                 ];
+                const style = getComputedStyle(document.documentElement);
                 systemsToShow.forEach((sys) => {
-                    const style = getComputedStyle(document.documentElement);
                     const colorCode =
                         style.getPropertyValue(sys.cssVar).trim() ||
                         style.getPropertyValue("--color-default").trim();
                     const listItem = document.createElement("li");
                     listItem.classList.add("color-list-item");
-                    listItem.innerHTML = `<span class="color-list-text">${sys.displayName}：（${sys.colorNameDesc}）</span> <span class="color-chip" style="background-color: ${colorCode};"></span> <code>${colorCode}</code> <button class="copy-color-button" data-colorcode="${colorCode}" title="カラーコードをコピー">コピー</button>`;
+                    listItem.innerHTML = `<span class="color-chip" style="background-color: ${colorCode};" aria-hidden="true"></span><span class="color-list-text">${sys.displayName}</span><span class="color-list-name">（${sys.colorNameDesc}）</span><span class="color-list-actions"><code>${colorCode}</code><button type="button" class="copy-color-button" data-colorcode="${colorCode}" aria-label="${sys.displayName}のカラーコード ${colorCode}をコピー" title="カラーコードをコピー">コピー</button></span>`;
                     colorListContainer.appendChild(listItem);
                 });
                 colorListContainer.addEventListener("click", function (event) {

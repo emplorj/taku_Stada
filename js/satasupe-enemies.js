@@ -1,8 +1,34 @@
 (function () {
+  const {
+    getShared: getEnemiesShared,
+    isPublicEnemy,
+    normalizeApiUrl,
+    getCreditLabel,
+    getMessage: message,
+    showEnemyToast: showToast,
+    showKomaJsonCopySuccessToast,
+    requestSaveAsSameNameAction,
+    deepClone,
+    getByPath,
+    setByPath,
+    nowText,
+    escapeHtml,
+    writeClipboardText,
+    buildCopiedName,
+    autoResizeTextarea,
+  } = window.EnemiesShared || window.NechronicaShared;
+
   const STORAGE_KEY = "satasupeEnemySheetsV1";
   const AUTHOR_STORAGE_KEY = "satasupeEnemiesAuthor";
   const API_STORAGE_KEY = "satasupeEnemiesApiUrl";
   const LAST_SELECTED_ID_KEY = "satasupeEnemiesLastSelectedId";
+  const {
+    getRememberedAuthor, rememberAuthor, getLastSelectedId, saveLastSelectedId,
+    getSharedEnemyIdFromUrl, shouldStartInViewMode, buildEnemyShareUrl, openEnemyViewById,
+  } = getEnemiesShared().createEnemyPageHelpers({
+    authorKey: AUTHOR_STORAGE_KEY,
+    selectedKey: LAST_SELECTED_ID_KEY,
+  });
   const DEFAULT_GAS_WEB_APP_URL =
     "https://script.google.com/macros/s/AKfycbxMR7f_pOi14SsAuKvu7YxKVBQZ69dn-TeQpMBxyYzo_pwZmICNZ06cSb8BKQYCM0GuGg/exec";
 
@@ -95,13 +121,6 @@
 
   let draggingRowState = { kind: "", index: -1 };
 
-  function getEnemiesShared() {
-    return (
-      (typeof window !== "undefined" &&
-        (window.EnemiesShared || window.NechronicaShared)) ||
-      {}
-    );
-  }
 
   function formatShortDate(dateStr) {
     return getEnemiesShared().formatDateTime(dateStr, {
@@ -110,29 +129,7 @@
     });
   }
 
-  function escapeHtml(value) {
-    const sharedApi = getEnemiesShared();
-    return typeof sharedApi.escapeHtml === "function"
-      ? sharedApi.escapeHtml(value)
-      : String(value == null ? "" : value);
-  }
 
-  function getCreditLabel(author) {
-    const sharedApi = getEnemiesShared();
-    return typeof sharedApi.getCreditLabel === "function"
-      ? sharedApi.getCreditLabel(author)
-      : "作者";
-  }
-  function autoResizeTextarea(textarea) {
-    const sharedApi = getEnemiesShared();
-    if (typeof sharedApi.autoResizeTextarea === "function") {
-      sharedApi.autoResizeTextarea(textarea);
-      return;
-    }
-    if (!textarea || textarea.tagName.toLowerCase() !== "textarea") return;
-    textarea.style.height = "auto";
-    textarea.style.height = textarea.scrollHeight + "px";
-  }
   const body = document.body;
   if (!body || !body.classList.contains("satasupe-enemies-page")) return;
 
@@ -472,20 +469,6 @@
     "世界中の言語を操る",
     "未知の言語の読み書き会話も可能",
   ];
-
-  function nowText() {
-    const sharedApi = getEnemiesShared();
-    return typeof sharedApi.nowText === "function"
-      ? sharedApi.nowText()
-      : new Date().toLocaleString("ja-JP");
-  }
-
-  function isPublicEnemy(value) {
-    const sharedApi = getEnemiesShared();
-    return typeof sharedApi.normalizePublicFlag === "function"
-      ? sharedApi.normalizePublicFlag(value, true)
-      : !(value === false || String(value).toLowerCase() === "false" || String(value) === "0");
-  }
 
   function getNextSequentialId() {
     return `new-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
@@ -1009,46 +992,6 @@
     };
   }
 
-  function deepClone(obj) {
-    const sharedApi = getEnemiesShared();
-    return typeof sharedApi.deepClone === "function"
-      ? sharedApi.deepClone(obj)
-      : JSON.parse(JSON.stringify(obj));
-  }
-
-  function showToast(message, kind = "info") {
-    const sharedApi = getEnemiesShared();
-    if (!sharedApi || typeof sharedApi.showToast !== "function") return;
-    sharedApi.showToast(message, {
-      kind,
-      id: "copyToast",
-      className: "copy-toast",
-      errorClass: "is-error",
-      showClass: "is-show",
-      duration: 1800,
-    });
-  }
-
-  function message(key, params = {}) {
-    const sharedApi = getEnemiesShared();
-    if (sharedApi && typeof sharedApi.getMessage === "function") {
-      return sharedApi.getMessage(key, params);
-    }
-    return String(key || "");
-  }
-
-  function showKomaJsonCopySuccessToast() {
-    showToast(message("komaJsonCopySuccess"), "info");
-  }
-
-  async function requestSaveAsSameNameAction(currentName = "") {
-    return getEnemiesShared().requestSaveAsSameNameAction(currentName);
-  }
-
-  function buildCopiedName(name) {
-    return getEnemiesShared().buildCopiedName(name);
-  }
-
   function setSaveButtonLabelBySheet(sheet) {
     const idStr = String((sheet && sheet.id) || "");
     const isNew =
@@ -1072,12 +1015,6 @@
     }
   }
 
-  function normalizeApiUrl(url) {
-    const sharedApi = getEnemiesShared();
-    return typeof sharedApi.normalizeApiUrl === "function"
-      ? sharedApi.normalizeApiUrl(url)
-      : String(url || "").replace(/\/+$/, "");
-  }
 
   function getConfiguredApiUrl() {
     const params = new URLSearchParams(window.location.search);
@@ -1120,21 +1057,6 @@
     return url.toString();
   }
 
-  function buildEnemyShareUrl(enemyId) {
-    return getEnemiesShared().buildEnemyViewUrl({ id: enemyId, removeParams: ["mode"] });
-  }
-
-  function getSharedEnemyIdFromUrl() {
-    return getEnemiesShared().getViewIdFromUrl({ aliases: ["id", "enemy", "enemyId"] });
-  }
-
-  function shouldStartInViewMode() {
-    const sharedApi = getEnemiesShared();
-    return typeof sharedApi.shouldStartInEnemyViewMode === "function"
-      ? sharedApi.shouldStartInEnemyViewMode({ aliases: ["id", "enemy", "enemyId"] })
-      : false;
-  }
-
   function setPageMode() {
     state.viewMode = shouldStartInViewMode();
     const sharedApi = getEnemiesShared();
@@ -1167,14 +1089,6 @@
     }
   }
 
-  function openEnemyViewById(id, target = "_blank") {
-    const enemyId = String(id || "").trim();
-    if (!enemyId) return;
-    const sharedApi = getEnemiesShared();
-    if (typeof sharedApi.openEnemyViewUrl === "function") {
-      sharedApi.openEnemyViewUrl({ id: enemyId, target, removeParams: ["mode"] });
-    }
-  }
 
   function tryEnableAdminModeFromImport(raw) {
     if (String(raw || "").trim() !== "9800") return false;
@@ -1230,56 +1144,6 @@
     return data;
   }
 
-  function getRememberedAuthor() {
-    const sharedApi = getEnemiesShared();
-    if (typeof sharedApi.getRememberedAuthorFromStorage === "function") {
-      return sharedApi.getRememberedAuthorFromStorage(AUTHOR_STORAGE_KEY);
-    }
-    try {
-      return String(localStorage.getItem(AUTHOR_STORAGE_KEY) || "").trim();
-    } catch (_e) {
-      return "";
-    }
-  }
-
-  function rememberAuthor(name) {
-    const sharedApi = getEnemiesShared();
-    if (typeof sharedApi.rememberAuthorToStorage === "function") {
-      sharedApi.rememberAuthorToStorage(AUTHOR_STORAGE_KEY, name);
-      return;
-    }
-    try {
-      localStorage.setItem(AUTHOR_STORAGE_KEY, String(name || "").trim());
-    } catch (_e) {}
-  }
-
-  function saveLastSelectedId(id) {
-    const sharedApi = getEnemiesShared();
-    if (typeof sharedApi.saveLastSelectedIdToStorage === "function") {
-      sharedApi.saveLastSelectedIdToStorage(LAST_SELECTED_ID_KEY, id);
-      return;
-    }
-    try {
-      if (id) {
-        localStorage.setItem(LAST_SELECTED_ID_KEY, String(id));
-      } else {
-        localStorage.removeItem(LAST_SELECTED_ID_KEY);
-      }
-    } catch (_e) {}
-  }
-
-  function getLastSelectedId() {
-    const sharedApi = getEnemiesShared();
-    if (typeof sharedApi.getLastSelectedIdFromStorage === "function") {
-      return sharedApi.getLastSelectedIdFromStorage(LAST_SELECTED_ID_KEY);
-    }
-    try {
-      return String(localStorage.getItem(LAST_SELECTED_ID_KEY) || "").trim();
-    } catch (_e) {
-      return "";
-    }
-  }
-
   function isFreshBlankSheetForRestore(sheet) {
     if (!sheet || typeof sheet !== "object") return true;
     const name = String(sheet.name || "").trim();
@@ -1307,58 +1171,6 @@
       !hasOutfit &&
       !hasVehicle
     );
-  }
-
-  function showRestoreDialog(sheet) {
-    return new Promise((resolve) => {
-      const overlay = document.createElement("div");
-      overlay.className = "restore-dialog-overlay";
-
-      const dialog = document.createElement("div");
-      dialog.className = "restore-dialog";
-      dialog.setAttribute("role", "dialog");
-      dialog.setAttribute("aria-modal", "true");
-      dialog.setAttribute("aria-labelledby", "restore-dialog-title");
-
-      const nameText = String((sheet && sheet.name) || "（名称未設定）");
-      const classText = getSheetCategory(sheet);
-
-      dialog.innerHTML = `
-        <p id="restore-dialog-title" class="restore-dialog-title">前回の続きを開きますか？</p>
-        <p class="restore-dialog-enemy">
-          <span class="restore-dialog-name">${escapeHtml(nameText)}</span>
-          ${classText ? `<span class="restore-dialog-class">${escapeHtml(classText)}</span>` : ""}
-        </p>
-        <div class="restore-dialog-actions">
-          <button id="restoreDialogYes" class="small-square-btn">続きを開く</button>
-          <button id="restoreDialogNo" class="small-square-btn is-secondary">新規で開く</button>
-        </div>
-      `;
-
-      overlay.appendChild(dialog);
-      document.body.appendChild(overlay);
-
-      const yesBtn = dialog.querySelector("#restoreDialogYes");
-      const noBtn = dialog.querySelector("#restoreDialogNo");
-      if (yesBtn) yesBtn.focus();
-
-      function close(result) {
-        overlay.remove();
-        resolve(result);
-      }
-
-      if (yesBtn) yesBtn.addEventListener("click", () => close(true));
-      if (noBtn) noBtn.addEventListener("click", () => close(false));
-      overlay.addEventListener("click", (e) => {
-        if (e.target === overlay) close(false);
-      });
-      document.addEventListener("keydown", function onKey(e) {
-        if (e.key === "Escape") {
-          document.removeEventListener("keydown", onKey);
-          close(false);
-        }
-      });
-    });
   }
 
   function markDirty() {
@@ -1552,19 +1364,7 @@
     return "";
   }
 
-  function setByPath(obj, path, value) {
-    const sharedApi = getEnemiesShared();
-    if (typeof sharedApi.setByPath === "function") {
-      sharedApi.setByPath(obj, path, value);
-    }
-  }
-
-  function getByPath(obj, path) {
-    const sharedApi = getEnemiesShared();
-    return typeof sharedApi.getByPath === "function"
-      ? sharedApi.getByPath(obj, path, "")
-      : "";
-  }
+  const cardMarkup = new WeakMap();
 
   function renderList() {
     if (!el.enemyList) return;
@@ -1677,8 +1477,11 @@
     const start = (state.page - 1) * size;
     const visibleTargets = targets.slice(start, start + size);
 
-    el.enemyList.innerHTML = "";
-    visibleTargets.forEach((sheet) => {
+    const list = el.enemyList;
+    const existing = new Map(Array.from(list.children, li => [
+      li.querySelector(".enemy-list-card")?.dataset.id, li,
+    ]));
+    visibleTargets.forEach((sheet, index) => {
       const danger = toInt(sheet.meta?.danger, 0);
       const dangerStyle = getDangerVisualStyle(danger);
       const karmaCount = (sheet.karma || []).length;
@@ -1688,12 +1491,14 @@
       const authorLine = authorText ? `<span>${getCreditLabel(authorText)}：${authorText}</span>` : "";
       const silhouetteClass = `is-class-${classType}`;
 
-      const li = document.createElement("li");
-      li.className = "enemy-list-item";
-      if (String(sheet.id) === String(state.selectedId))
-        li.classList.add("is-active");
+      const id = String(sheet.id);
+      const li = existing.get(id) || document.createElement("li");
+      existing.delete(id);
+      const className = id === String(state.selectedId)
+        ? "enemy-list-item is-active" : "enemy-list-item";
+      if (li.className !== className) li.className = className;
 
-      li.innerHTML = `
+      const markup = `
         <div class="enemy-list-card ${silhouetteClass}" data-id="${sheet.id}">
           <div class="enemy-list-row">
             <div class="enemy-list-side-left">
@@ -1735,8 +1540,14 @@
           </div>
         </div>
       `;
-      el.enemyList.appendChild(li);
+      if (cardMarkup.get(li) !== markup) {
+        li.innerHTML = markup;
+        cardMarkup.set(li, markup);
+      }
+      const current = list.children[index];
+      if (current !== li) list.insertBefore(li, current || null);
     });
+    for (const li of existing.values()) li.remove();
 
     if (el.enemyPagerInfo) {
       if (totalCount === 0) {
@@ -2295,9 +2106,14 @@
 
   function renderAll() {
     setPageMode();
-    if (!state.viewMode) saveLastSelectedId(state.selectedId || "");
-    renderList();
-    renderEditor();
+    if (state.viewMode) {
+      const sheet = getSelected();
+      if (sheet) recomputeDerivedFields(sheet);
+    } else {
+      saveLastSelectedId(state.selectedId || "");
+      renderList();
+      renderEditor();
+    }
     renderEnemyView();
   }
 
@@ -3006,26 +2822,6 @@
     setStatus(`インポート完了 ${okCount}/${imported.length}件`, "ok");
   }
 
-  async function writeClipboardText(text) {
-    const sharedApi = getEnemiesShared();
-    if (typeof sharedApi.writeClipboardText === "function") {
-      await sharedApi.writeClipboardText(text);
-      return;
-    }
-    if (
-      navigator.clipboard &&
-      typeof navigator.clipboard.writeText === "function"
-    ) {
-      await navigator.clipboard.writeText(text);
-      return;
-    }
-    const area = document.createElement("textarea");
-    area.value = text;
-    document.body.appendChild(area);
-    area.select();
-    document.execCommand("copy");
-    area.remove();
-  }
 
   function exportKomaJson(sourceSheet = null) {
     let sheet = null;
@@ -3194,11 +2990,8 @@
             (s) => String(s.id) === String(id),
           );
           if (!targetSheet) return;
-          const snapshot = deepClone(targetSheet);
-          if (String(id) === String(state.selectedId)) {
-            readFormToSheet(snapshot, { silent: true });
-          }
-          exportKomaJson(snapshot);
+          if (String(id) === String(state.selectedId)) exportKomaJson();
+          else exportKomaJson(targetSheet);
           return;
         }
 
@@ -3863,7 +3656,7 @@
         const shouldShowRestoreDialog =
           !!lastSheet && state.dirty && !isFreshBlankSheetForRestore(preferred);
         if (shouldShowRestoreDialog) {
-          const restore = await showRestoreDialog(preferred);
+          const restore = await getEnemiesShared().showRestoreDialog(preferred.name || "（名称未設定）", getSheetCategory(preferred));
           if (restore) {
             state.selectedId = preferred ? preferred.id : state.selectedId;
           } else {

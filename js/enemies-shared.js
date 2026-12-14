@@ -875,7 +875,82 @@
     return globalScope.EnemiesShared || globalScope.NechronicaShared || sharedApi;
   }
 
+  function showRestoreDialog(nameText, classText) {
+    return new Promise((resolve) => {
+      const overlay = document.createElement("div");
+      overlay.className = "restore-dialog-overlay";
+
+      const dialog = document.createElement("div");
+      dialog.className = "restore-dialog";
+      dialog.setAttribute("role", "dialog");
+      dialog.setAttribute("aria-modal", "true");
+      dialog.setAttribute("aria-labelledby", "restore-dialog-title");
+
+      dialog.innerHTML = `
+        <p id="restore-dialog-title" class="restore-dialog-title">前回の続きを開きますか？</p>
+        <p class="restore-dialog-enemy">
+          <span class="restore-dialog-name">${escapeHtml(nameText)}</span>
+          ${classText ? `<span class="restore-dialog-class">${escapeHtml(classText)}</span>` : ""}
+        </p>
+        <div class="restore-dialog-actions">
+          <button id="restoreDialogYes" class="small-square-btn">続きを開く</button>
+          <button id="restoreDialogNo" class="small-square-btn is-secondary">新規で開く</button>
+        </div>
+      `;
+
+      overlay.appendChild(dialog);
+      document.body.appendChild(overlay);
+
+      const yesBtn = dialog.querySelector("#restoreDialogYes");
+      const noBtn = dialog.querySelector("#restoreDialogNo");
+      if (yesBtn) yesBtn.focus();
+
+      function close(result) {
+        document.removeEventListener("keydown", onKey);
+        overlay.remove();
+        resolve(result);
+      }
+
+      if (yesBtn) yesBtn.addEventListener("click", () => close(true));
+      if (noBtn) noBtn.addEventListener("click", () => close(false));
+      overlay.addEventListener("click", (e) => {
+        if (e.target === overlay) close(false);
+      });
+      function onKey(e) {
+        if (e.key === "Escape") close(false);
+      }
+      document.addEventListener("keydown", onKey);
+    });
+  }
+
+  function showEnemyToast(text, kind = "info") {
+    showToast(text, { kind });
+  }
+
+  function showKomaJsonCopySuccessToast() {
+    showEnemyToast(getMessage("komaJsonCopySuccess"));
+  }
+
+  function createEnemyPageHelpers({ authorKey, selectedKey, forbidSystem = false, aliases }) {
+    return {
+      getRememberedAuthor: () => getRememberedAuthorFromStorage(authorKey, { forbidSystem }),
+      rememberAuthor: name => rememberAuthorToStorage(authorKey, name),
+      getLastSelectedId: () => getLastSelectedIdFromStorage(selectedKey),
+      saveLastSelectedId: id => saveLastSelectedIdToStorage(selectedKey, id),
+      getSharedEnemyIdFromUrl: () => getViewIdFromUrl({ aliases }),
+      shouldStartInViewMode: () => shouldStartInEnemyViewMode({ aliases }),
+      buildEnemyShareUrl: id => buildEnemyViewUrl({ id }),
+      openEnemyViewById: (id, target = "_blank") => openEnemyViewUrl({ id, target }),
+    };
+  }
+
   const sharedApi = {
+    createEnemyPageHelpers,
+    isPublicEnemy: value => normalizePublicFlag(value, true),
+    showRestoreDialog,
+    showEnemyToast,
+    showKomaJsonCopySuccessToast,
+    bindEnemyViewWideModeToggle,
     pad2,
     toFiniteInteger,
     clampInteger,
@@ -937,26 +1012,6 @@
   globalScope.NechronicaShared = merged;
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* 2026-06 compatibility shim: expose the wide-mode helper when older shared bundles did not export it. */
-(function exposeEnemyViewWideModeBinder(globalScope) {
-  const shared = globalScope && (globalScope.EnemiesShared || globalScope.NechronicaShared);
-  if (!shared || typeof shared.bindEnemyViewWideModeToggle === "function") return;
-  shared.bindEnemyViewWideModeToggle = function bindEnemyViewWideModeToggle(options = {}) {
-    if (typeof document === "undefined") return false;
-    const toggleId = String(options.toggleId || "viewWideModeToggle");
-    const bodyClass = String(options.bodyClass || "is-enemy-view-wide");
-    const toggle = document.getElementById(toggleId);
-    if (!toggle || toggle.__enemyViewWideBound) return false;
-    const apply = () => {
-      if (document.body) document.body.classList.toggle(bodyClass, !!toggle.checked);
-    };
-    toggle.__enemyViewWideBound = true;
-    toggle.addEventListener("change", apply);
-    apply();
-    return true;
-  };
-})(typeof window !== "undefined" ? window : globalThis);
-
 /* v13 additive common class bridge for enemy sheet DOM. */
 (function addEnemyCommonClassBridge(globalScope) {
   if (typeof document === "undefined") return;
@@ -967,10 +1022,21 @@
     document.querySelectorAll(selector).forEach((node) => node.classList.add(...classes));
   }
 
+  function movePublicSwitchToActionMeta() {
+    const publicInput = document.getElementById("field-is-public");
+    if (!publicInput) return;
+    const publicLabel = publicInput.closest("label.public-switch-label") || publicInput.closest("label");
+    const actionMeta = document.querySelector(".editor-action-bar .action-bar-meta");
+    if (!publicLabel || !actionMeta || actionMeta.contains(publicLabel)) return;
+    publicLabel.classList.add("enemy-public-switch-field");
+    actionMeta.appendChild(publicLabel);
+  }
+
   function applyCommonEnemyClasses() {
     const body = document.body;
     if (!body || !body.matches(".ar2e-enemies-page, .satasupe-enemies-page, .nechronica-enemies-page, .dx3-enemies-page")) return;
 
+    movePublicSwitchToActionMeta();
     addAll(".editor-action-bar", "enemy-control-bar enemy-action-bar");
     addAll(".koma-action-row", "enemy-control-bar enemy-koma-bar");
     addAll(".action-bar-left, .action-bar-right", "enemy-action-group");
@@ -994,47 +1060,16 @@
     applyCommonEnemyClasses();
   }
 
-  // Lists are often re-rendered after async DB loading; apply safely after common events.
+  let pending = false;
+  function scheduleCommonClasses() {
+    if (pending) return;
+    pending = true;
+    globalScope.setTimeout(() => {
+      pending = false;
+      applyCommonEnemyClasses();
+    }, 0);
+  }
   ["click", "input", "change"].forEach((eventName) => {
-    document.addEventListener(eventName, () => globalScope.setTimeout(applyCommonEnemyClasses, 0), true);
-  });
-})(typeof window !== "undefined" ? window : globalThis);
-
-/* v15: normalize enemy sheet control layout without changing each skin. */
-(function normalizeEnemyControlBars(globalScope) {
-  if (typeof document === "undefined") return;
-
-  function movePublicSwitchToActionMeta() {
-    const body = document.body;
-    if (!body || !body.matches(".ar2e-enemies-page, .satasupe-enemies-page, .nechronica-enemies-page, .dx3-enemies-page")) return;
-    const publicInput = document.getElementById("field-is-public");
-    if (!publicInput) return;
-    const publicLabel = publicInput.closest("label.public-switch-label") || publicInput.closest("label");
-    const actionMeta = document.querySelector(".editor-action-bar .action-bar-meta");
-    if (!publicLabel || !actionMeta || actionMeta.contains(publicLabel)) return;
-    publicLabel.classList.add("enemy-public-switch-field");
-    actionMeta.appendChild(publicLabel);
-  }
-
-  function applyEnemyControlNormalization() {
-    const body = document.body;
-    if (!body || !body.matches(".ar2e-enemies-page, .satasupe-enemies-page, .nechronica-enemies-page, .dx3-enemies-page")) return;
-    movePublicSwitchToActionMeta();
-    document.querySelectorAll(".editor-action-bar").forEach((node) => node.classList.add("enemy-control-bar", "enemy-action-bar"));
-    document.querySelectorAll(".koma-action-row").forEach((node) => node.classList.add("enemy-control-bar", "enemy-koma-bar"));
-    document.querySelectorAll(".action-btn, .small-square-btn, .list-side-btn").forEach((node) => node.classList.add("enemy-action-btn"));
-    document.querySelectorAll(".action-bar-meta").forEach((node) => node.classList.add("enemy-meta-row"));
-    document.querySelectorAll(".action-meta-field").forEach((node) => node.classList.add("enemy-meta-field"));
-    document.querySelectorAll(".enemy-level-badge, .enemy-danger-badge, .enemy-malice-badge").forEach((node) => node.classList.add("enemy-metric-badge"));
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", applyEnemyControlNormalization, { once: true });
-  } else {
-    applyEnemyControlNormalization();
-  }
-
-  ["click", "input", "change"].forEach((eventName) => {
-    document.addEventListener(eventName, () => globalScope.setTimeout(applyEnemyControlNormalization, 0), true);
+    document.addEventListener(eventName, scheduleCommonClasses, true);
   });
 })(typeof window !== "undefined" ? window : globalThis);
