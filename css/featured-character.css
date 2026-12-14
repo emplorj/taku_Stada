@@ -177,15 +177,35 @@
   z-index: 1; /* タグより手前に来るように */
 }
 /* 登場回数に応じた色の設定 */
-.character-appearance-count[data-count-tier="1"] {
-  background-color: rgba(0, 0, 0, 0.45);
+.character-appearance-count[data-count-tier="1"],
+#coappearances .co-svg-edge[data-count-tier="1"] {
+  --appearance-count-bg: rgba(0, 0, 0, 0.45);
+  background-color: var(--appearance-count-bg);
 }
-.character-appearance-count[data-count-tier="2"] {
-  background-color: rgba(81, 184, 33, 0.9);
+.character-appearance-count[data-count-tier="2"],
+#coappearances .co-svg-edge[data-count-tier="2"] {
+  --appearance-count-bg: rgba(81, 184, 33, 0.9);
+  background-color: var(--appearance-count-bg);
 }
-.character-appearance-count[data-count-tier="3"] {
-  background-color: rgba(214, 164, 28, 0.9);
+.character-appearance-count[data-count-tier="3"],
+#coappearances .co-svg-edge[data-count-tier="3"] {
+  --appearance-count-bg: rgba(214, 164, 28, 0.9);
+  background-color: var(--appearance-count-bg);
 }
-.character-appearance-count[data-count-tier="4"] {
-  background-color: rgba(193, 28, 13, 0.9);
+.character-appearance-count[data-count-tier="4"],
+#coappearances .co-svg-edge[data-count-tier="4"] {
+  --appearance-count-bg: rgba(193, 28, 13, 0.9);
+  background-color: var(--appearance-count-bg);
 }
+
+/* The map's entry stays light; its graph styles load only after opening it. */
+#coappearances .co-intro { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+#coappearances .co-intro p { margin: 0; flex: 1 1 340px; }
+#coappearances [data-co-toggle] {
+  min-height: 44px; padding: 10px 18px; border: 1px solid #b7cae069;
+  border-radius: 8px; background: #253c66; color: #f5e0ac;
+  font: inherit; cursor: pointer; flex-shrink: 0;
+}
+#coappearances [data-co-toggle]:hover { background: #314d7e; }
+#coappearances [data-co-toggle]:focus-visible { outline: 3px solid #eed18d; outline-offset: 3px; }
+#coappearances [data-co-toggle]:disabled { opacity: .65; cursor: wait; }

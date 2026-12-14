@@ -1,0 +1,1608 @@
+{
+  "checkedAt": "2026-12-10",
+  "characters": [
+    {
+      "id": "pc:9",
+      "name": "持谷 桜",
+      "player": "まるてん",
+      "system": "CoC",
+      "table": "CoC-卓スA",
+      "alias": "持谷"
+    },
+    {
+      "id": "pc:29",
+      "name": "ハンナ",
+      "player": "くろみうむ",
+      "system": "SW2.5",
+      "table": "SW2.5-卓スD",
+      "alias": "ハンナ"
+    },
+    {
+      "id": "pc:53",
+      "name": "花菜里 武神射",
+      "player": "塩害",
+      "system": "SW2.5",
+      "table": "SW2.5-卓スC",
+      "alias": "武神射"
+    },
+    {
+      "id": "pc:72",
+      "name": "榎本 イカイ",
+      "player": "身の丈",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "イカイ"
+    },
+    {
+      "id": "pc:73",
+      "name": "藤咲 快音",
+      "player": "べべべ",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "快音"
+    },
+    {
+      "id": "pc:74",
+      "name": "御堂 雷二",
+      "player": "ゆ〜ゆ〜",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "雷二"
+    },
+    {
+      "id": "pc:75",
+      "name": "双代 施織",
+      "player": "あばれぢから",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "施織"
+    },
+    {
+      "id": "pc:81",
+      "name": "七鳳 黒夢",
+      "player": "くろみうむ",
+      "system": "DX3",
+      "table": "DX3-卓ス🟢",
+      "alias": "黒夢"
+    },
+    {
+      "id": "pc:102",
+      "name": "仁科アリサ",
+      "player": "エンJ",
+      "system": "DX3",
+      "table": "DX3-卓ス🔵",
+      "alias": "アリサ"
+    },
+    {
+      "id": "pc:116",
+      "name": "一 始",
+      "player": "ろうはく",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "一"
+    },
+    {
+      "id": "pc:117",
+      "name": "アリウム・クーパー",
+      "player": "END",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "アリウム"
+    },
+    {
+      "id": "pc:118",
+      "name": "柊田 マリー",
+      "player": "等々力",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "マリー"
+    },
+    {
+      "id": "pc:119",
+      "name": "氷室 ミカド",
+      "player": "サトゥー",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "ミカド"
+    },
+    {
+      "id": "pc:129",
+      "name": "色星 マスターナ",
+      "player": "しるべ",
+      "system": "ステラナイツ",
+      "table": "銀剣",
+      "alias": "マスターナ"
+    },
+    {
+      "id": "pc:130",
+      "name": "玄野 カムイ",
+      "player": "ミリたら",
+      "system": "ステラナイツ",
+      "table": "銀剣",
+      "alias": "カムイ"
+    },
+    {
+      "id": "pc:138",
+      "name": "福谷 渉",
+      "player": "人音",
+      "system": "DX3",
+      "table": "DX3",
+      "alias": "福谷"
+    },
+    {
+      "id": "pc:154",
+      "name": "坂福 虎丸",
+      "player": "あばれぢから",
+      "system": "サタスペ",
+      "table": "サタスペ-帝国野獣師団",
+      "alias": "さかふく"
+    },
+    {
+      "id": "pc:155",
+      "name": "桟  倍賭",
+      "player": "ゆ〜ゆ〜",
+      "system": "サタスペ",
+      "table": "サタスペ-帝国野獣師団",
+      "alias": "ダブルダウン"
+    },
+    {
+      "id": "pc:156",
+      "name": "エリー",
+      "player": "隠光",
+      "system": "サタスペ",
+      "table": "サタスペ-帝国野獣師団",
+      "alias": "エリー"
+    },
+    {
+      "id": "pc:157",
+      "name": "劉珠蘭",
+      "player": "まいまい",
+      "system": "サタスペ",
+      "table": "サタスペ-帝国野獣師団",
+      "alias": "リュウ"
+    },
+    {
+      "id": "pc:158",
+      "name": "灰根 健",
+      "player": "エンJ",
+      "system": "サタスペ",
+      "table": "サタスペ-帝国野獣師団",
+      "alias": "ハイネ"
+    },
+    {
+      "id": "pc:195",
+      "name": "イヴォーク・メリーウェザー",
+      "player": "あばれぢから",
+      "system": "DX3",
+      "table": "DX3",
+      "alias": "イヴ(DX)"
+    },
+    {
+      "id": "pc:199",
+      "name": "“人斬りセーラー”",
+      "player": "エンJ",
+      "system": "DX3",
+      "table": "DX3",
+      "alias": "人斬りセーラー"
+    },
+    {
+      "id": "pc:259",
+      "name": "マーブル",
+      "player": "デルカ",
+      "system": "ネクロニカ",
+      "table": "ネクロニカ-卓スⅢ",
+      "alias": "マーブル"
+    },
+    {
+      "id": "pc:285",
+      "name": "レクナック",
+      "player": "しるべ",
+      "system": "ネクロニカ",
+      "table": "ネクロニカ-卓スⅤ",
+      "alias": "レクナック"
+    },
+    {
+      "id": "pc:287",
+      "name": "灰離",
+      "player": "くろみうむ",
+      "system": "ネクロニカ",
+      "table": "ネクロニカ-卓スⅤ",
+      "alias": "灰離"
+    },
+    {
+      "id": "pc:288",
+      "name": "合角 天音",
+      "player": "viw",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "あまね"
+    },
+    {
+      "id": "pc:289",
+      "name": "忍月 衛",
+      "player": "エンJ",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "オシガチ"
+    },
+    {
+      "id": "pc:294",
+      "name": "階ノ菻",
+      "player": "エンJ",
+      "system": "サタスペ",
+      "table": "サタスペ-HC紳士党",
+      "alias": "キザハシ"
+    },
+    {
+      "id": "pc:295",
+      "name": "松永 クリスティーナ",
+      "player": "サトゥー",
+      "system": "サタスペ",
+      "table": "サタスペ-HC紳士党",
+      "alias": "クリスティーナ"
+    },
+    {
+      "id": "pc:296",
+      "name": "ボリス・パジトノフ",
+      "player": "曇天",
+      "system": "サタスペ",
+      "table": "サタスペ-HC紳士党",
+      "alias": "ボリス"
+    },
+    {
+      "id": "pc:297",
+      "name": "道頓堀シズム",
+      "player": "まいまい",
+      "system": "サタスペ",
+      "table": "サタスペ-HC紳士党",
+      "alias": "シズム"
+    },
+    {
+      "id": "pc:298",
+      "name": "四辺 純",
+      "player": "アンパー",
+      "system": "サタスペ",
+      "table": "サタスペ-HC紳士党",
+      "alias": "ヨンさん"
+    },
+    {
+      "id": "pc:305",
+      "name": "ミアプラキドゥス",
+      "player": "viw",
+      "system": "マモブル",
+      "table": "マモブル-竜隠庭谷",
+      "alias": "ミア"
+    },
+    {
+      "id": "pc:306",
+      "name": "新郷",
+      "player": "アンパー",
+      "system": "マモブル",
+      "table": "マモブル-竜隠庭谷",
+      "alias": "新郷"
+    },
+    {
+      "id": "pc:307",
+      "name": "虐",
+      "player": "END",
+      "system": "マモブル",
+      "table": "マモブル-竜隠庭谷",
+      "alias": "虐"
+    },
+    {
+      "id": "pc:308",
+      "name": "ノーマン",
+      "player": "エンJ",
+      "system": "マモブル",
+      "table": "マモブル-竜隠庭谷",
+      "alias": "ノーマン"
+    },
+    {
+      "id": "pc:309",
+      "name": "桜舞",
+      "player": "しるべ",
+      "system": "マモブル",
+      "table": "マモブル-竜隠庭谷",
+      "alias": "桜舞"
+    },
+    {
+      "id": "pc:310",
+      "name": "諏訪 巧世",
+      "player": "あばれぢから",
+      "system": "マモブル",
+      "table": "マモブル-\"尹家屋\"",
+      "alias": "タクミン"
+    },
+    {
+      "id": "pc:311",
+      "name": "黒金 ケヴン",
+      "player": "黒ごま",
+      "system": "マモブル",
+      "table": "マモブル-\"尹家屋\"",
+      "alias": "ケヴン"
+    },
+    {
+      "id": "pc:312",
+      "name": "Ae-10",
+      "player": "永遠の受験生",
+      "system": "マモブル",
+      "table": "マモブル-\"尹家屋\"",
+      "alias": "Ae-10"
+    },
+    {
+      "id": "pc:313",
+      "name": "エドガー・腰越",
+      "player": "サトゥー",
+      "system": "マモブル",
+      "table": "マモブル-\"尹家屋\"",
+      "alias": "エドガー"
+    },
+    {
+      "id": "pc:314",
+      "name": "ルベド・アルナ",
+      "player": "ハイドロ",
+      "system": "マモブル",
+      "table": "マモブル-\"尹家屋\"",
+      "alias": "ルベド"
+    },
+    {
+      "id": "pc:319",
+      "name": "シェリー",
+      "player": "エンJ",
+      "system": "フタリソウサ",
+      "table": "フタリソウサ",
+      "alias": "シェリー"
+    },
+    {
+      "id": "pc:327",
+      "name": "ジーク",
+      "player": "せらやつ",
+      "system": "マモブル",
+      "table": "マモブル-ド多文",
+      "alias": "ジーク"
+    },
+    {
+      "id": "pc:328",
+      "name": "瑠璃",
+      "player": "エンJ",
+      "system": "マモブル",
+      "table": "マモブル-ド多文",
+      "alias": "瑠璃"
+    },
+    {
+      "id": "pc:329",
+      "name": "アーシャ",
+      "player": "隠光",
+      "system": "マモブル",
+      "table": "マモブル-ド多文",
+      "alias": "アーシャ"
+    },
+    {
+      "id": "pc:330",
+      "name": "安斬ヶ島 和鬼",
+      "player": "永遠の受験生",
+      "system": "マモブル",
+      "table": "マモブル-ド多文",
+      "alias": "和鬼"
+    },
+    {
+      "id": "pc:331",
+      "name": "蛇姫",
+      "player": "べべべ",
+      "system": "マモブル",
+      "table": "マモブル-ド多文",
+      "alias": "蛇姫"
+    },
+    {
+      "id": "pc:332",
+      "name": "バックベアード",
+      "player": "END",
+      "system": "マモブル",
+      "table": "マモブル-ﾕｸﾞﾄﾞﾗｼﾙ",
+      "alias": "ベアード"
+    },
+    {
+      "id": "pc:333",
+      "name": "スマイリーくん",
+      "player": "黒ごま",
+      "system": "マモブル",
+      "table": "マモブル-ﾕｸﾞﾄﾞﾗｼﾙ",
+      "alias": "スマイリーくん"
+    },
+    {
+      "id": "pc:334",
+      "name": "モギー",
+      "player": "等々力",
+      "system": "マモブル",
+      "table": "マモブル-ﾕｸﾞﾄﾞﾗｼﾙ",
+      "alias": "モギー"
+    },
+    {
+      "id": "pc:335",
+      "name": "南焚 くるみ",
+      "player": "あばれぢから",
+      "system": "マモブル",
+      "table": "マモブル-ﾕｸﾞﾄﾞﾗｼﾙ",
+      "alias": "なんだき"
+    },
+    {
+      "id": "pc:336",
+      "name": "東京 花子",
+      "player": "べべべ",
+      "system": "マモブル",
+      "table": "マモブル-ﾕｸﾞﾄﾞﾗｼﾙ",
+      "alias": "花子"
+    },
+    {
+      "id": "pc:337",
+      "name": "大村　サイクロン",
+      "player": "まるてん",
+      "system": "マモブル",
+      "table": "マモブル-ﾕｸﾞﾄﾞﾗｼﾙ",
+      "alias": "サイクロン"
+    },
+    {
+      "id": "pc:338",
+      "name": "メイソン",
+      "player": "隠光",
+      "system": "マモブル",
+      "table": "マモブル-ﾕｸﾞﾄﾞﾗｼﾙ",
+      "alias": "メイソン"
+    },
+    {
+      "id": "pc:343",
+      "name": "花菜里 武神射",
+      "player": "塩害",
+      "system": "CoC",
+      "table": "CoC",
+      "alias": "武神射（CoC）"
+    },
+    {
+      "id": "pc:348",
+      "name": "福谷 渉",
+      "player": "人音",
+      "system": "CoC",
+      "table": "CoC-ボイセ",
+      "alias": "福谷（CoC）"
+    },
+    {
+      "id": "pc:349",
+      "name": "ナミエ・アンドリュー",
+      "player": "アンパー",
+      "system": "サタスペ",
+      "table": "サタスペ-ぜったいセクシー",
+      "alias": "ナミエ"
+    },
+    {
+      "id": "pc:350",
+      "name": "辻堂 彰",
+      "player": "サトゥー",
+      "system": "サタスペ",
+      "table": "サタスペ-ぜったいセクシー",
+      "alias": "辻堂"
+    },
+    {
+      "id": "pc:351",
+      "name": "\"四方常勝\"ロード・アジア",
+      "player": "ハイドロ",
+      "system": "サタスペ",
+      "table": "サタスペ-ぜったいセクシー",
+      "alias": "シホ"
+    },
+    {
+      "id": "pc:352",
+      "name": "兼科 ちなみ",
+      "player": "viw",
+      "system": "サタスペ",
+      "table": "サタスペ-ぜったいセクシー",
+      "alias": "ちなみ"
+    },
+    {
+      "id": "pc:353",
+      "name": "スペシアル・マッチドロウ",
+      "player": "あばれぢから",
+      "system": "サタスペ",
+      "table": "サタスペ-ぜったいセクシー",
+      "alias": "シアル"
+    },
+    {
+      "id": "pc:364",
+      "name": "相渡ラトリィ",
+      "player": "デルカ",
+      "system": "マモブル",
+      "table": "マモブル-d100",
+      "alias": "相渡ラトリィ"
+    },
+    {
+      "id": "pc:365",
+      "name": "NNN臨時放送",
+      "player": "まいまい",
+      "system": "マモブル",
+      "table": "マモブル-d100",
+      "alias": "NNN臨時放送"
+    },
+    {
+      "id": "pc:366",
+      "name": "楼羅",
+      "player": "人音",
+      "system": "マモブル",
+      "table": "マモブル-d100",
+      "alias": "楼羅"
+    },
+    {
+      "id": "pc:367",
+      "name": "アブファル",
+      "player": "まんぼう",
+      "system": "マモブル",
+      "table": "マモブル-d100",
+      "alias": "アブファル"
+    },
+    {
+      "id": "pc:368",
+      "name": "持谷 桜",
+      "player": "まるてん",
+      "system": "マモブル",
+      "table": "マモブル-d100",
+      "alias": "桜"
+    },
+    {
+      "id": "pc:369",
+      "name": "鬼瓦 七味",
+      "player": "あああああ",
+      "system": "マモブル",
+      "table": "マモブル-d100",
+      "alias": "鬼瓦"
+    },
+    {
+      "id": "pc:395",
+      "name": "イヴォーク・メリーウェザー",
+      "player": "あばれぢから",
+      "system": "CoC",
+      "table": "CoC-蹂躙",
+      "alias": "イヴ（CoC）"
+    },
+    {
+      "id": "pc:398",
+      "name": "西鰊",
+      "player": "人音",
+      "system": "CoC",
+      "table": "CoC-うなあか",
+      "alias": "西"
+    },
+    {
+      "id": "pc:399",
+      "name": "川口元気",
+      "player": "ガ行",
+      "system": "CoC",
+      "table": "CoC-うなあか",
+      "alias": "川口元気"
+    },
+    {
+      "id": "pc:418",
+      "name": "ブライアン・成田",
+      "player": "エンJ",
+      "system": "CoC",
+      "table": "CoC-ボイセ",
+      "alias": "ブライアン"
+    },
+    {
+      "id": "pc:419",
+      "name": "チェルヴィー",
+      "player": "viw",
+      "system": "マモブル",
+      "table": "マモブル-禊事務所",
+      "alias": "チェル"
+    },
+    {
+      "id": "pc:420",
+      "name": "根津又 洋子",
+      "player": "アンパー",
+      "system": "マモブル",
+      "table": "マモブル-禊事務所",
+      "alias": "洋子"
+    },
+    {
+      "id": "pc:421",
+      "name": "奇しき赫耀のゲイバル",
+      "player": "END",
+      "system": "マモブル",
+      "table": "マモブル-禊事務所",
+      "alias": "ゲイバル"
+    },
+    {
+      "id": "pc:453",
+      "name": "思遺出、或いは八尺小学校で起きた出来事について",
+      "player": "べべべ",
+      "system": "マモブル",
+      "table": "マモブル-オカ板",
+      "alias": "おもいで"
+    },
+    {
+      "id": "pc:454",
+      "name": "久美奈",
+      "player": "人音",
+      "system": "マモブル",
+      "table": "マモブル-オカ板",
+      "alias": "久美奈"
+    },
+    {
+      "id": "pc:455",
+      "name": "マキナ",
+      "player": "身の丈",
+      "system": "マモブル",
+      "table": "マモブル-オカ板",
+      "alias": "マキナ"
+    },
+    {
+      "id": "pc:456",
+      "name": "イーズァフェーラー・アウルル・フェイラオド・ハーボウェーン",
+      "player": "ハイドロ",
+      "system": "マモブル",
+      "table": "マモブル-オカ板",
+      "alias": "イーズァ"
+    },
+    {
+      "id": "pc:457",
+      "name": "ネクタ",
+      "player": "ガ行",
+      "system": "マモブル",
+      "table": "マモブル-オカ板",
+      "alias": "ネクタ"
+    },
+    {
+      "id": "pc:458",
+      "name": "赫≠",
+      "player": "エンJ",
+      "system": "マモブル",
+      "table": "マモブル-オカ板",
+      "alias": "赫≠"
+    },
+    {
+      "id": "pc:459",
+      "name": "アンテ=マクナチータス",
+      "player": "END",
+      "system": "ステラナイツ",
+      "table": "銀剣-卓スⅣ",
+      "alias": "アンテ"
+    },
+    {
+      "id": "pc:466",
+      "name": "クレーネ",
+      "player": "END",
+      "system": "ステラナイツ",
+      "table": "銀剣-卓スⅣ",
+      "alias": "クレーネ"
+    },
+    {
+      "id": "pc:474",
+      "name": "色星マスターナ",
+      "player": "しるべ",
+      "system": "CoC",
+      "table": "CoC",
+      "alias": "マスターナ（CoC）"
+    },
+    {
+      "id": "pc:475",
+      "name": "玄野 カムイ",
+      "player": "ミリたら",
+      "system": "CoC",
+      "table": "CoC",
+      "alias": "カムイ（CoC）"
+    },
+    {
+      "id": "pc:478",
+      "name": "魔竜剣フレイム・ブリンガー",
+      "player": "永遠の受験生",
+      "system": "マモブル",
+      "table": "マモブル-卓上遊戯",
+      "alias": "フレイム・ブリンガー"
+    },
+    {
+      "id": "pc:479",
+      "name": "JNQ-8 \"スナーク\"",
+      "player": "あばれぢから",
+      "system": "マモブル",
+      "table": "マモブル-卓上遊戯",
+      "alias": "スナーク"
+    },
+    {
+      "id": "pc:480",
+      "name": "ベルマン",
+      "player": "アンパー",
+      "system": "マモブル",
+      "table": "マモブル-卓上遊戯",
+      "alias": "ベルマン"
+    },
+    {
+      "id": "pc:481",
+      "name": "ロイド",
+      "player": "等々力",
+      "system": "マモブル",
+      "table": "マモブル-卓上遊戯",
+      "alias": "ロイド"
+    },
+    {
+      "id": "pc:482",
+      "name": "グラファイト",
+      "player": "ペドロマ",
+      "system": "マモブル",
+      "table": "マモブル-卓上遊戯",
+      "alias": "グラファイト"
+    },
+    {
+      "id": "pc:499",
+      "name": "氏焼ケイ",
+      "player": "こまり",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "氏焼ケイ"
+    },
+    {
+      "id": "pc:500",
+      "name": "アマラ・ミクリア",
+      "player": "チョコ味バームクーヘン",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "アマラ"
+    },
+    {
+      "id": "pc:501",
+      "name": "永里つばめ",
+      "player": "人音",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "永里つばめ"
+    },
+    {
+      "id": "pc:502",
+      "name": "茶渋",
+      "player": "塩害",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "茶渋"
+    },
+    {
+      "id": "pc:505",
+      "name": "《完璧で天才な》トリノ様",
+      "player": "まいまい",
+      "system": "サタスペ",
+      "table": "サタスペ-HC紳士党",
+      "alias": "トリノ様"
+    },
+    {
+      "id": "pc:506",
+      "name": "山菱 晴彦",
+      "player": "あばれぢから",
+      "system": "サタスペ",
+      "table": "サタスペ-HC紳士党",
+      "alias": "ハルヒコ"
+    },
+    {
+      "id": "pc:507",
+      "name": "オリヴィア・A・プリスティン",
+      "player": "ハイドロ",
+      "system": "サタスペ",
+      "table": "サタスペ-HC紳士党",
+      "alias": "オリヴィア"
+    },
+    {
+      "id": "pc:540",
+      "name": "恥ずかしがり屋 馬鹿島街道",
+      "player": "END",
+      "system": "サタスペ",
+      "table": "サタスペ-十三",
+      "alias": "馬鹿島街道"
+    },
+    {
+      "id": "pc:541",
+      "name": "キャサリン・ミシマ",
+      "player": "曇天",
+      "system": "サタスペ",
+      "table": "サタスペ-十三",
+      "alias": "キャサリン"
+    },
+    {
+      "id": "pc:542",
+      "name": "伊波 柘榴",
+      "player": "ハイドロ",
+      "system": "サタスペ",
+      "table": "サタスペ-十三",
+      "alias": "ザクロ（サタ）"
+    },
+    {
+      "id": "pc:543",
+      "name": "藩茶寺 小飾紐坊",
+      "player": "アンパー",
+      "system": "サタスペ",
+      "table": "サタスペ-十三",
+      "alias": "小飾紐坊"
+    },
+    {
+      "id": "pc:544",
+      "name": "西園寺 蘭",
+      "player": "ミリたら",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "ラン"
+    },
+    {
+      "id": "pc:545",
+      "name": "海十 碧唯",
+      "player": "永遠の受験生",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "碧唯"
+    },
+    {
+      "id": "pc:546",
+      "name": "柊 陽希",
+      "player": "まるてん",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "陽希"
+    },
+    {
+      "id": "pc:547",
+      "name": "佐袋 英梨",
+      "player": "まいまい",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "英梨"
+    },
+    {
+      "id": "pc:550",
+      "name": "レクナック",
+      "player": "しるべ",
+      "system": "マモブル",
+      "table": "マモブル-隣人",
+      "alias": "レクナック（マモ）"
+    },
+    {
+      "id": "pc:560",
+      "name": "綾小路 ここば",
+      "player": "デルカ",
+      "system": "CoC",
+      "table": "CoC",
+      "alias": "ここば"
+    },
+    {
+      "id": "pc:589",
+      "name": "中鳥 或",
+      "player": "エンJ",
+      "system": "サタスペ",
+      "table": "サタスペ-青空教室",
+      "alias": "ナカトリ"
+    },
+    {
+      "id": "pc:590",
+      "name": "雷門亜麗空",
+      "player": "ガ行",
+      "system": "サタスペ",
+      "table": "サタスペ-青空教室",
+      "alias": "アレク（ママ）"
+    },
+    {
+      "id": "pc:591",
+      "name": "稲葉 栞",
+      "player": "くろみうむ",
+      "system": "サタスペ",
+      "table": "サタスペ-青空教室",
+      "alias": "シオリ"
+    },
+    {
+      "id": "pc:592",
+      "name": "爆乳 チチコ",
+      "player": "しるべ",
+      "system": "サタスペ",
+      "table": "サタスペ-青空教室",
+      "alias": "チチコ"
+    },
+    {
+      "id": "pc:593",
+      "name": "北条 (後で記入)",
+      "player": "まるてん",
+      "system": "サタスペ",
+      "table": "サタスペ-青空教室",
+      "alias": "(後で記入)"
+    },
+    {
+      "id": "pc:631",
+      "name": "木麗 太郎",
+      "player": "エンJ",
+      "system": "CoC",
+      "table": "CoC-かいマホ",
+      "alias": "木麗"
+    },
+    {
+      "id": "pc:632",
+      "name": "16777216",
+      "player": "ペドロマ",
+      "system": "CoC",
+      "table": "CoC-かいマホ",
+      "alias": "16777216"
+    },
+    {
+      "id": "pc:633",
+      "name": "更科 トモル",
+      "player": "あばれぢから",
+      "system": "CoC",
+      "table": "CoC-かいマホ",
+      "alias": "トモル"
+    },
+    {
+      "id": "pc:634",
+      "name": "虹霓 エリカ",
+      "player": "しるべ",
+      "system": "CoC",
+      "table": "CoC-かいマホ",
+      "alias": "エリカ"
+    },
+    {
+      "id": "pc:638",
+      "name": "コフィ・ディンレイカー",
+      "player": "アンパー",
+      "system": "SW2.5",
+      "table": "SW2.5",
+      "alias": "コフィ"
+    },
+    {
+      "id": "pc:643",
+      "name": "李 语",
+      "player": "エンJ",
+      "system": "DX3",
+      "table": "DX3",
+      "alias": "リ・ユウ"
+    },
+    {
+      "id": "pc:652",
+      "name": "ジューニー=ヴェンティ",
+      "player": "エンJ",
+      "system": "サタスペ",
+      "table": "サタスペ-女",
+      "alias": "ジューニー"
+    },
+    {
+      "id": "pc:667",
+      "name": "綾小路 ここば",
+      "player": "デルカ",
+      "system": "サタスペ",
+      "table": "サタスペ",
+      "alias": "ここば"
+    },
+    {
+      "id": "pc:669",
+      "name": "カイリ",
+      "player": "くろみうむ",
+      "system": "マモブル",
+      "table": "マモブル",
+      "alias": "カイリ"
+    },
+    {
+      "id": "pc:676",
+      "name": "クレーネ",
+      "player": "END",
+      "system": "CoC",
+      "table": "CoC-卓スmini",
+      "alias": "クレーネ"
+    },
+    {
+      "id": "pc:688",
+      "name": "マジョジー・アニメスキー",
+      "player": "あばれぢから",
+      "system": "サタスペ",
+      "table": "サタスペ",
+      "alias": "マジョジー"
+    },
+    {
+      "id": "pc:689",
+      "name": "狂田 監督",
+      "player": "まいまい",
+      "system": "サタスペ",
+      "table": "サタスペ",
+      "alias": "監督"
+    },
+    {
+      "id": "pc:690",
+      "name": "鳥船 刹那",
+      "player": "サトゥー",
+      "system": "サタスペ",
+      "table": "サタスペ",
+      "alias": "セツナ"
+    },
+    {
+      "id": "pc:691",
+      "name": "閼吒",
+      "player": "黒ごま",
+      "system": "サタスペ",
+      "table": "サタスペ",
+      "alias": "オーザ"
+    },
+    {
+      "id": "pc:704",
+      "name": "ロムス・サンクトリード",
+      "player": "ROM",
+      "system": "SW2.5",
+      "table": "SW2.5-卓スmini",
+      "alias": "ロムス"
+    },
+    {
+      "id": "pc:705",
+      "name": "伝法 チェル",
+      "player": "viw",
+      "system": "CoC",
+      "table": "CoC",
+      "alias": "チェル"
+    },
+    {
+      "id": "pc:708",
+      "name": "レイ・セリザワ",
+      "player": "阿畑",
+      "system": "SW2.5",
+      "table": "SW2.5-卓スmini",
+      "alias": "レイ"
+    },
+    {
+      "id": "pc:712",
+      "name": "鬼灯 輪廻",
+      "player": "べべべ",
+      "system": "CoC",
+      "table": "CoC",
+      "alias": "鬼灯 輪廻(ほおずき りんね)"
+    },
+    {
+      "id": "pc:714",
+      "name": "倉橋桜",
+      "player": "ガ行",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "クラハシ"
+    },
+    {
+      "id": "pc:715",
+      "name": "秋原 まこと",
+      "player": "曇天",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "開原"
+    },
+    {
+      "id": "pc:716",
+      "name": "初嶋 未宙",
+      "player": "くろみうむ",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "みそら"
+    },
+    {
+      "id": "pc:717",
+      "name": "井蘭 綴音",
+      "player": "ハイドロ",
+      "system": "CoC",
+      "table": "CoC-誰ロク",
+      "alias": "綴音"
+    },
+    {
+      "id": "pc:719",
+      "name": "芹沢 玲",
+      "player": "阿畑",
+      "system": "CoC",
+      "table": "CoC",
+      "alias": "玲"
+    },
+    {
+      "id": "pc:733",
+      "name": "没有理由",
+      "player": "エンJ",
+      "system": "ネクロニカ",
+      "table": "ネクロニカ",
+      "alias": "没有理由"
+    },
+    {
+      "id": "pc:741",
+      "name": "以津神 レン子",
+      "player": "END",
+      "system": "CoC",
+      "table": "CoC",
+      "alias": "レン子"
+    },
+    {
+      "id": "pc:747",
+      "name": "藤見 紅愛",
+      "player": "ハイドロ",
+      "system": "サタスペ",
+      "table": "サタスペ-女",
+      "alias": "紅愛"
+    },
+    {
+      "id": "pc:748",
+      "name": "呉・556",
+      "player": "アンパー",
+      "system": "サタスペ",
+      "table": "サタスペ-女",
+      "alias": "呉"
+    },
+    {
+      "id": "pc:749",
+      "name": "ジブリール・イスマイリ・アブドゥルラザク",
+      "player": "あばれぢから",
+      "system": "サタスペ",
+      "table": "サタスペ-女",
+      "alias": "ジブリール"
+    },
+    {
+      "id": "pc:750",
+      "name": "谷崎 今日香",
+      "player": "しるべ",
+      "system": "サタスペ",
+      "table": "サタスペ-女",
+      "alias": "タニザキ"
+    },
+    {
+      "id": "pc:759",
+      "name": "鬼灯 輪廻",
+      "player": "べべべ",
+      "system": "エモクロア",
+      "table": "エモクロア",
+      "alias": "鬼灯"
+    },
+    {
+      "id": "pc:760",
+      "name": "持谷 桜",
+      "player": "まるてん",
+      "system": "エモクロア",
+      "table": "エモクロア",
+      "alias": "桜"
+    },
+    {
+      "id": "pc:762",
+      "name": "黒夢",
+      "player": "くろみうむ",
+      "system": "エモクロア",
+      "table": "エモクロア",
+      "alias": "黒夢"
+    },
+    {
+      "id": "pc:792",
+      "name": "七鳳 黒夢（UA）",
+      "player": "くろみうむ",
+      "system": "DX3",
+      "table": "DX3",
+      "alias": "黒夢（UA）"
+    },
+    {
+      "id": "pc:804",
+      "name": "トラウドル・アーレンス",
+      "player": "まいまい",
+      "system": "SW2.5",
+      "table": "SW2.5-舞台外",
+      "alias": "トラウドル"
+    },
+    {
+      "id": "pc:808",
+      "name": "ウルスラ・”ザニテーター”・クネヒトマン",
+      "player": "あばれぢから",
+      "system": "サタスペ",
+      "table": "サタスペ-超龍強盗団",
+      "alias": "ウルスラ"
+    },
+    {
+      "id": "pc:809",
+      "name": "叶 巴仁",
+      "player": "デルカ",
+      "system": "サタスペ",
+      "table": "サタスペ-超龍強盗団",
+      "alias": "叶"
+    },
+    {
+      "id": "pc:810",
+      "name": "清白 オオネ",
+      "player": "まるてん",
+      "system": "サタスペ",
+      "table": "サタスペ-超龍強盗団",
+      "alias": "オオネ"
+    },
+    {
+      "id": "pc:811",
+      "name": "ウスノロ",
+      "player": "塩害",
+      "system": "サタスペ",
+      "table": "サタスペ-超龍強盗団",
+      "alias": "ウスノロ"
+    },
+    {
+      "id": "pc:836",
+      "name": "一二 大理",
+      "player": "デルカ",
+      "system": "シンジュクロウラー",
+      "table": "シンジュク",
+      "alias": "大理"
+    },
+    {
+      "id": "pc:840",
+      "name": "レイチェル・フォード",
+      "player": "エンJ",
+      "system": "SW2.5",
+      "table": "SW2.5-Lv15",
+      "alias": "レイチェル"
+    },
+    {
+      "id": "pc:842",
+      "name": "華高 春嵐",
+      "player": "あばれぢから",
+      "system": "サタスペ",
+      "table": "サタスペ-黒渦組",
+      "alias": "シュンラン"
+    },
+    {
+      "id": "pc:843",
+      "name": "東雲 大黒",
+      "player": "まいまい",
+      "system": "サタスペ",
+      "table": "サタスペ-黒渦組",
+      "alias": "シノノメ"
+    },
+    {
+      "id": "pc:844",
+      "name": "五能瀬 太郎",
+      "player": "アンパー",
+      "system": "サタスペ",
+      "table": "サタスペ-黒渦組",
+      "alias": "リューシャ"
+    },
+    {
+      "id": "pc:845",
+      "name": "轟 ヴォルテックス",
+      "player": "エンJ",
+      "system": "サタスペ",
+      "table": "サタスペ-黒渦組",
+      "alias": "ヴォルテックス"
+    },
+    {
+      "id": "pc:850",
+      "name": "馮河・F・グローディン",
+      "player": "デルカ",
+      "system": "CoC",
+      "table": "CoC-かいマホ",
+      "alias": "馮河"
+    },
+    {
+      "id": "pc:851",
+      "name": "翠原 八雲",
+      "player": "ハイドロ",
+      "system": "CoC",
+      "table": "CoC-かいマホ",
+      "alias": "八雲"
+    },
+    {
+      "id": "pc:852",
+      "name": "英峰 伊埜",
+      "player": "viw",
+      "system": "CoC",
+      "table": "CoC-かいマホ",
+      "alias": "イノ"
+    },
+    {
+      "id": "pc:853",
+      "name": "ラフカディオ",
+      "player": "END",
+      "system": "CoC",
+      "table": "CoC-かいマホ",
+      "alias": "ラフカ"
+    },
+    {
+      "id": "pc:855",
+      "name": "ドミナ・ヴィース・ノーヴィリア",
+      "player": "ハイドロ",
+      "system": "SW2.5",
+      "table": "SW2.5-超越",
+      "alias": "ドミナ"
+    },
+    {
+      "id": "pc:900",
+      "name": "久遠カイラ",
+      "player": "CΘST",
+      "system": "CoC",
+      "table": "CoC-かいマホ",
+      "alias": "久遠カイラ"
+    },
+    {
+      "id": "pc:901",
+      "name": "御言 梳羽",
+      "player": "身の丈",
+      "system": "CoC",
+      "table": "CoC-かいマホ",
+      "alias": "梳羽"
+    },
+    {
+      "id": "pc:902",
+      "name": "山崎 雀黒",
+      "player": "アンパー",
+      "system": "CoC",
+      "table": "CoC-かいマホ",
+      "alias": "雀黒"
+    },
+    {
+      "id": "pc:903",
+      "name": "神咒 余白",
+      "player": "べべべ",
+      "system": "CoC",
+      "table": "CoC-かいマホ",
+      "alias": "余白"
+    },
+    {
+      "id": "pc:943",
+      "name": "フロウル＝ベレンスクナ",
+      "player": "デルカ",
+      "system": "サタスペ",
+      "table": "サタスペ-極小電撃隊",
+      "alias": "フロウル"
+    },
+    {
+      "id": "pc:944",
+      "name": "加賀美 さらり",
+      "player": "アンパー",
+      "system": "サタスペ",
+      "table": "サタスペ-極小電撃隊",
+      "alias": "さらり"
+    },
+    {
+      "id": "pc:945",
+      "name": "シャカ・ナギーブ",
+      "player": "まいまい",
+      "system": "サタスペ",
+      "table": "サタスペ-極小電撃隊",
+      "alias": "シャカ"
+    },
+    {
+      "id": "pc:946",
+      "name": "小早川 雪子",
+      "player": "隠光",
+      "system": "サタスペ",
+      "table": "サタスペ-極小電撃隊",
+      "alias": "ユキコ"
+    },
+    {
+      "id": "pc:947",
+      "name": "此口神 黶山",
+      "player": "サトゥー",
+      "system": "サタスペ",
+      "table": "サタスペ-極小電撃隊",
+      "alias": "アザガミ"
+    },
+    {
+      "id": "pc:962",
+      "name": "泉 為楯",
+      "player": "viw",
+      "system": "CoC",
+      "table": "CoC-うなあか",
+      "alias": "為楯"
+    },
+    {
+      "id": "pc:963",
+      "name": "一鶴 千陽",
+      "player": "天白くん",
+      "system": "CoC",
+      "table": "CoC-うなあか",
+      "alias": "千陽"
+    },
+    {
+      "id": "pc:972",
+      "name": "ユーヴェルカ・フォルトアイゼン",
+      "player": "ハイドロ",
+      "system": "SW2.5",
+      "table": "SW2.5-超越",
+      "alias": "ユーヴェルカ"
+    },
+    {
+      "id": "pc:1041",
+      "name": "アンテ=マクナチータス",
+      "player": "END",
+      "system": "SW2.5",
+      "table": "SW2.5-超越",
+      "alias": "アンテ"
+    },
+    {
+      "id": "pc:1048",
+      "name": "ユビレギリ",
+      "player": "END",
+      "system": "SW2.5",
+      "table": "SW2.5-Lv15",
+      "alias": "ユビレギリ"
+    },
+    {
+      "id": "pc:1049",
+      "name": "テリングライ・カタリ",
+      "player": "あばれぢから",
+      "system": "サタスペ",
+      "table": "サタスペ-HC紳士党",
+      "alias": "カタリ"
+    },
+    {
+      "id": "pc:1052",
+      "name": "トラウドル・アーレンス（水着）",
+      "player": "まいまい",
+      "system": "SW2.5",
+      "table": "SW2.5-メガ夏",
+      "alias": "トラウドル（夏）"
+    },
+    {
+      "id": "pc:1053",
+      "name": "ユーヴェルカ・フォルトアイゼン（夏）",
+      "player": "ハイドロ",
+      "system": "SW2.5",
+      "table": "SW2.5-メガ夏",
+      "alias": "ユーヴェルカ（夏）"
+    },
+    {
+      "id": "pc:1054",
+      "name": "ロムス・サンクトリード（夏）",
+      "player": "ROM",
+      "system": "SW2.5",
+      "table": "SW2.5-メガ夏",
+      "alias": "ロムス（夏）"
+    },
+    {
+      "id": "pc:1055",
+      "name": "コフィ・ディンレイカー（夏）",
+      "player": "アンパー",
+      "system": "SW2.5",
+      "table": "SW2.5-メガ夏",
+      "alias": "コフィ（夏）"
+    },
+    {
+      "id": "pc:1056",
+      "name": "ハンナ（夏）",
+      "player": "くろみうむ",
+      "system": "SW2.5",
+      "table": "SW2.5-メガ夏",
+      "alias": "ハンナ（夏）"
+    },
+    {
+      "id": "pc:1095",
+      "name": "フォルティドミナ",
+      "player": "ハイドロ",
+      "system": "マモブル",
+      "table": "マモブル",
+      "alias": "フォルティドミナ"
+    },
+    {
+      "id": "pc:1097",
+      "name": "ファイ・ロングボウ",
+      "player": "あばれぢから",
+      "system": "マモブル",
+      "table": "マモブル",
+      "alias": "ファイ"
+    },
+    {
+      "id": "pc:1099",
+      "name": "ファイ・ロングボウ",
+      "player": "あばれぢから",
+      "system": "サタスペ",
+      "table": "サタスペ-極小電撃隊",
+      "alias": "ファイ"
+    },
+    {
+      "id": "pc:1100",
+      "name": "西川 健太郎",
+      "player": "エンJ",
+      "system": "サタスペ",
+      "table": "サタスペ-極小電撃隊",
+      "alias": "虎党ケンタ"
+    },
+    {
+      "id": "pc:1105",
+      "name": "ブライアン・成田",
+      "player": "エンJ",
+      "system": "シンジュクロウラー",
+      "table": "シンジュク",
+      "alias": "ブライアン"
+    }
+  ],
+  "automaticGroups": [
+    {
+      "members": [
+        "pc:129",
+        "pc:474"
+      ],
+      "name": "色星 マスターナ／色星マスターナ",
+      "player": "しるべ"
+    },
+    {
+      "members": [
+        "pc:130",
+        "pc:475"
+      ],
+      "name": "玄野 カムイ",
+      "player": "ミリたら"
+    },
+    {
+      "members": [
+        "pc:9",
+        "pc:368",
+        "pc:760"
+      ],
+      "name": "持谷 桜",
+      "player": "まるてん"
+    },
+    {
+      "members": [
+        "pc:138",
+        "pc:348"
+      ],
+      "name": "福谷 渉",
+      "player": "人音"
+    },
+    {
+      "members": [
+        "pc:712",
+        "pc:759"
+      ],
+      "name": "鬼灯 輪廻",
+      "player": "べべべ"
+    },
+    {
+      "members": [
+        "pc:53",
+        "pc:343"
+      ],
+      "name": "花菜里 武神射",
+      "player": "塩害"
+    },
+    {
+      "members": [
+        "pc:195",
+        "pc:395"
+      ],
+      "name": "イヴォーク・メリーウェザー",
+      "player": "あばれぢから"
+    },
+    {
+      "members": [
+        "pc:560",
+        "pc:667"
+      ],
+      "name": "綾小路 ここば",
+      "player": "デルカ"
+    },
+    {
+      "members": [
+        "pc:459",
+        "pc:1041"
+      ],
+      "name": "アンテ=マクナチータス",
+      "player": "END"
+    },
+    {
+      "members": [
+        "pc:466",
+        "pc:676"
+      ],
+      "name": "クレーネ",
+      "player": "END"
+    },
+    {
+      "members": [
+        "pc:1097",
+        "pc:1099"
+      ],
+      "name": "ファイ・ロングボウ",
+      "player": "あばれぢから"
+    },
+    {
+      "members": [
+        "pc:285",
+        "pc:550"
+      ],
+      "name": "レクナック",
+      "player": "しるべ"
+    },
+    {
+      "members": [
+        "pc:418",
+        "pc:1105"
+      ],
+      "name": "ブライアン・成田",
+      "player": "エンJ"
+    }
+  ]
+}

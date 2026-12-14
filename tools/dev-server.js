@@ -39,6 +39,7 @@ function createServer() {
       res.writeHead(405, { Allow: "GET, HEAD" }); return res.end();
     }
     const url = new URL(req.url, "http://localhost");
+    if (url.pathname === "/api/coappearances") return require("../api/coappearances.js")(req, res);
     if (["/shinjuku", "/shinjuku-crawler"].includes(url.pathname)) {
       res.writeHead(302, { Location: "/shinjuku_crawler" + url.search }); return res.end();
     }

@@ -13,7 +13,7 @@
     <meta property="og:url" content="https://taku-stada.vercel.app/" />
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <link rel="stylesheet" href="css/featured-character.css">
+    <link rel="stylesheet" href="css/featured-character.css?v=20261209-coappearance">
     <!-- ★追加: 高性能CSVパーサー -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 </head>
@@ -82,6 +82,74 @@
                 <p>ここで登場したいろんなキャラを見てみよう！</p>
             </div>
             <div class="card-container member-list">
+            </div>
+        </section>
+
+        <section id="coappearances" aria-labelledby="coappearance-title">
+            <h2 id="coappearance-title" class="start-title">こいつらマブだろ？ <small>共演マップ</small></h2>
+            <div class="plain-text-block intro-block co-intro">
+                <p>この二人、どこで一緒だったっけ？ 気になるPCやPLから、共演・同卓の記録をたどってみよう。</p>
+                <button type="button" class="hoha" data-co-toggle aria-expanded="false" aria-controls="coappearance-panel">共演マップを開く</button>
+            </div>
+            <div id="coappearance-panel" data-co-panel hidden>
+                <p data-co-status role="status" aria-live="polite"></p>
+                <button type="button" data-co-retry hidden>ログリンクを再取得</button>
+                <div class="co-controls" data-co-controls hidden>
+                  <div class="co-controls-row co-filter-row" role="group" aria-label="絞り込み">
+                    <div class="co-scope-filters">
+                    <label class="co-system">システム<select data-co-system><option value="">すべて</option></select></label>
+                    <label class="co-year">期間<select data-co-year><option value="">すべて</option></select></label>
+                    </div>
+                    <div class="co-count-filters">
+                    <label class="co-minimum"><span data-co-minimum-label>共演回数</span><select data-co-minimum><option value="1">1回以上</option><option value="2">2回以上</option><option value="3">3回以上</option><option value="5">5回以上</option></select></label>
+                    <label class="co-appearance-filter" data-co-appearance-label>登場回数<select data-co-appearances title="ユニヴァースを、丸枠のバッジと同じ全期間・全システムの登場回数で絞ります。キャラの統合設定も反映します。"><option value="0">すべて</option><option value="2">2回以上</option><option value="3">3回以上</option><option value="5">5回以上</option><option value="10">10回以上</option></select></label>
+                    </div>
+                  </div>
+                  <div class="co-controls-row co-selection-row" role="group" aria-label="キャラの選択と表示設定">
+                    <label class="co-identity">キャラのまとめ方<select data-co-identity><option value="individual">登録ごとに見る</option><option value="converted">同じキャラをまとめる</option></select></label>
+                    <label class="co-player-sort" data-co-player-sort-label>PL一覧の並び<select data-co-player-sort><option value="name">名前順</option><option value="appearances">参加回数順</option></select></label>
+                    <label class="co-search"><span data-co-search-label>PC名・PL名で絞る</span><input type="search" data-co-search placeholder="PC名・呼び名・PL名" autocomplete="off"></label>
+                    <label class="co-pc"><span data-co-picker-label>中心にするPC</span><select data-co-pc><option value="">PCを選んでください</option></select></label>
+                  </div>
+                  <p class="co-muted" data-co-roster-note></p>
+                </div>
+                  <p class="co-muted co-identity-note" data-co-identity-note>「同じキャラをまとめる」では、同じPL・同じ名前のキャラと、登録済みのコンバート先をまとめます。</p>
+                  <p data-co-summary aria-live="polite"></p>
+                  <section class="co-affiliations" data-co-affiliations aria-label="PCの所属" hidden></section>
+                  <details class="co-registry-status" data-co-registry-status hidden></details>
+                <div class="co-workspace" data-co-workspace hidden>
+                    <div class="co-graph-column">
+                      <div class="co-map-toolbar">
+                        <div class="co-map-navigation" data-co-map-navigation>
+                          <button type="button" data-co-overview hidden>キャラ一覧</button>
+                          <span class="co-universe-title" data-co-universe-title>キャラユニヴァース</span>
+                          <div class="co-context co-owner-context" data-co-context hidden></div>
+                        </div>
+                        <div class="co-map-actions">
+                          <div class="co-view-options">
+                            <label class="co-switch"><input type="checkbox" role="switch" data-co-include-gm checked><span class="co-switch-track" aria-hidden="true"></span><span>GMも含む</span></label>
+                            <label class="co-target"><span class="co-visually-hidden">表示対象</span><select data-co-target><option value="pc">PCの共演</option><option value="players">PLの同卓</option></select></label>
+                            <div class="co-target-switch" data-co-mode-controls role="group" aria-label="表示対象" hidden>
+                              <button type="button" data-co-mode="pc" aria-label="PCの共演" aria-pressed="true">PC</button>
+                              <button type="button" data-co-mode="players" aria-label="PLの同卓" aria-pressed="false">PL</button>
+                            </div>
+                          </div>
+                          <div class="co-zoom-tools" data-co-universe-tools>
+                          <button type="button" data-co-zoom-out aria-label="ユニヴァースを縮小">−</button>
+                          <button type="button" data-co-zoom-in aria-label="ユニヴァースを拡大">＋</button>
+                          <button type="button" data-co-reset>中央へ</button>
+                          </div>
+                        </div>
+                      </div>
+                      <div data-co-graph></div>
+                      <p class="co-muted" data-co-universe-hint>ドラッグ・矢印キーで見渡す／ホイール・ピンチ・＋−で拡大縮小。キャラを押すと共演マップへ。</p>
+                    </div>
+                    <div class="co-map-details" data-co-details>
+                      <ul data-co-peers aria-label="共演相手の一覧"></ul>
+                      <div data-co-history aria-label="共演した開催の履歴" aria-live="polite"></div>
+                    </div>
+                </div>
+                <p class="co-muted co-notes" data-co-notes>キャラの丸枠右上は登場回数、線上の回数と線の色・太さは選んだPCとの共演回数です。灰＝1回・緑＝2回・金＝3〜4回・赤＝5回以上。仲の良さを表すものではありません。<br>登場回数は、現在のキャラ統合設定での全期間・全システムの開催数です。<br>日をまたぐ卓や分割ログも、同じ開催番号なら1回として数えます。</p>
             </div>
         </section>
 
@@ -740,6 +808,7 @@
         });
     </script>
     <script src="js/featured-character.js"></script>
+    <script src="js/coappearance-loader.js?v=20261214-stars" defer></script>
 
   <!-- Cloudflare Web Analytics -->
   <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "6860c746c8204efd894e2e37fe7fbfcf"}'></script>
