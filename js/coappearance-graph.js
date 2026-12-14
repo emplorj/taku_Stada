@@ -29,6 +29,7 @@ export function createGraph(host, { characters, compact, reducedMotion, onCenter
   let physicsTime = 0;
   let hoveredPortrait = "", focusedPortrait = "";
   const portraitQueue = [];
+  let portraitsEnabled = false;
   const universe = createUniverse(host, { isActive: () => universeMode, reducedMotion, onFrame: drawUniverse });
   const elasticDrag = createElasticDrag(host, {
     nodes, getPicture: () => picture, isActive: () => !universeMode,
@@ -40,7 +41,7 @@ export function createGraph(host, { characters, compact, reducedMotion, onCenter
     },
   });
   function loadPortraits() {
-    while (imageLoads < 6 && portraitQueue.length) {
+    while (portraitsEnabled && imageLoads < 6 && portraitQueue.length) {
       const job = portraitQueue.shift();
       if (!job.group.isConnected) continue;
       job.slot.state = "loading";
@@ -89,7 +90,7 @@ export function createGraph(host, { characters, compact, reducedMotion, onCenter
     return slot;
   }
   function updatePortrait(record, variant) {
-    if (record.nameOnly || !variant) return;
+    if (!portraitsEnabled || record.nameOnly || !variant) return;
     record.displayVariant = variant;
     record.group.dataset.portraitVariant = variant.id;
     record.group.dataset.portraitSystem = variant.system || "";
@@ -114,6 +115,7 @@ export function createGraph(host, { characters, compact, reducedMotion, onCenter
         item.classList.toggle("co-lit-edge", Boolean(active && edge.peer === highlighted));
       }
     }
+    if (!portraitsEnabled) return;
     const hovered = nodes.get(highlighted);
     const context = hovered?.active && !hovered.nameOnly ? { character: hovered.character, variant: hovered.displayVariant || hovered.character } : null;
     for (const record of nodes.values()) if (record.active && !record.nameOnly) updatePortrait(record, getPortrait(record.character, context));
@@ -165,7 +167,6 @@ export function createGraph(host, { characters, compact, reducedMotion, onCenter
       group.append(record.nameBackground);
     }
     group.append(labels, appearanceBadge); nodeLayer.append(group);
-    if (!nameOnly) updatePortrait(record, getPortrait(character));
     group.addEventListener("pointerenter", () => { if (record.active && !universeMode) portraitHover(id); });
     group.addEventListener("pointerleave", () => { if (hoveredPortrait === id) portraitHover(""); });
     group.addEventListener("focusin", () => { if (record.active && !universeMode) portraitHover(id, true); });
@@ -366,7 +367,7 @@ export function createGraph(host, { characters, compact, reducedMotion, onCenter
         const gmDescription = describeCharacter(record.character);
         record.group.querySelector("title").textContent = `${record.callName}${record.callName !== record.character.name ? ` ／ ${record.character.name}` : ""} ／ ${record.character.player}［${record.character.table || record.character.system}］ ／ 登場${record.character.appearances ?? 0}回（全期間）${gmDescription ? " ／ " + gmDescription : ""}`;
         record.baseTitle = record.group.querySelector("title").textContent;
-        if (!record.nameOnly) updatePortrait(record, getPortrait(record.character));
+        if (portraitsEnabled && !record.nameOnly) updatePortrait(record, getPortrait(record.character));
         record.group.setAttribute("aria-description", `登場${record.character.appearances ?? 0}回（全期間）${gmDescription ? " ／ " + gmDescription : ""}`);
         record.universe = true; record.isCenter = false;
         if (record.character.kind === "player") {
@@ -503,6 +504,25 @@ export function createGraph(host, { characters, compact, reducedMotion, onCenter
   }, { rootMargin: "120px" }).observe(host);
   document.addEventListener("visibilitychange", () => { if (document.hidden) { cancelAnimationFrame(frame); frame = 0; } else resume(); });
   return {
+    setPortraits(enabled) {
+      portraitsEnabled = enabled;
+      if (!enabled) {
+        for (const job of portraitQueue) {
+          job.record.portraits.delete(job.url);
+          job.image.remove();
+        }
+        portraitQueue.length = 0;
+        for (const record of nodes.values()) if (!record.nameOnly) {
+          record.desiredPortrait = "";
+          activatePortrait(record, null);
+        }
+      } else if (universeMode) {
+        for (const record of nodes.values()) if (record.active && !record.nameOnly) {
+          updatePortrait(record, getPortrait(record.character));
+        }
+        loadPortraits();
+      } else refreshPortraits();
+    },
     reset() {
       elasticDrag.cancel(); universe.stop(); universeMode = false;
       cancelAnimationFrame(frame); frame = 0; center = ""; boundsKey = "";

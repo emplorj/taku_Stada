@@ -78,7 +78,7 @@
 #coappearances .co-owner-context { margin: 0; }
 #coappearances .co-owner-context .co-owner-chip { padding-inline: 10px; border-radius: 18px; overflow-wrap: anywhere; }
 #coappearances .co-map-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; max-width: 100%; }
-#coappearances .co-view-options { display: flex; align-items: center; gap: 10px; min-width: 0; }
+#coappearances .co-view-options { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 10px; min-width: 0; }
 #coappearances .co-map-actions .co-target { flex: 0 1 116px; width: 116px; }
 #coappearances .co-target-switch { display: inline-flex; border: 1px solid #8299ba66; border-radius: 8px; overflow: hidden; }
 #coappearances .co-target-switch button { border: 0; border-radius: 0; min-width: 46px; }

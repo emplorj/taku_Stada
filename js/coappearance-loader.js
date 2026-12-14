@@ -17,10 +17,10 @@
       if (!document.getElementById("coappearance-css")) {
         const link = document.createElement("link");
         link.id = "coappearance-css"; link.rel = "stylesheet";
-        link.href = "css/coappearance-map.css?v=20261214-stars";
+        link.href = "css/coappearance-map.css?v=20261214-portraits";
         document.head.appendChild(link);
       }
-      const module = await import("./coappearance-map.js?v=20261214-orbit");
+      const module = await import("./coappearance-map.js?v=20261214-portraits");
       await module.mount(root);
       mounted = true; delete button.dataset.retry;
     } catch (error) {

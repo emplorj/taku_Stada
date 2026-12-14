@@ -1,6 +1,6 @@
 import "./coappearance-model.js";
 import "./coappearance-data.js";
-import { createGraph } from "./coappearance-graph.js";
+import { createGraph } from "./coappearance-graph.js?v=20261214-portraits";
 import { conversions, teams } from "./coappearance-registry.js";
 const Model = globalThis.TakuCoappearance;
 function element(tag, text, className) {
@@ -38,6 +38,9 @@ export async function mount(root) {
   const universeTools = find("[data-co-universe-tools]"), universeHint = find("[data-co-universe-hint]");
   const universeTitle = find("[data-co-universe-title]") || universeTools.querySelector("span");
   const includeGM = find("[data-co-include-gm]"), playerSort = find("[data-co-player-sort]");
+  const portraits = find("[data-co-portraits]");
+  portraits.checked = false;
+  portraits.addEventListener("change", () => graphView.setPortraits(portraits.checked));
   const appearances = find("[data-co-appearances]");
   const hasRoster = () => Array.isArray(data.roster) && data.roster.length > 0;
   const state = { center: "", anchor: "", peer: "", peers: [], owner: "" };
@@ -251,6 +254,7 @@ export async function mount(root) {
     find("[data-co-player-sort-label]").hidden = !isPL();
     find("[data-co-appearance-label]").hidden = isPL();
     find("[data-co-roster-note]").hidden = !isPL();
+    portraits.closest("label").style.visibility = isPL() ? "hidden" : "";
     find("[data-co-roster-note]").textContent = hasRoster()
       ? "同卓マップは在籍中のPLを優先します。下の一覧では条件に合う全員を確認できます。"
       : "在籍情報を取得できなかったため、現在は全員を表示しています。";
